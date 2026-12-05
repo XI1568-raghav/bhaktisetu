@@ -1,5 +1,6 @@
 'use client';
 
+import { formatInrExact } from '../../../../lib/format-money';
 import { Suspense, useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -24,6 +25,7 @@ import { priestBreakdown } from '../../../../lib/priest-breakdown';
 import { API_BASE_URL } from '../../../../lib/api-config';
 import { isProofKey } from '../../../../lib/proof-video';
 import ProofLink from '../../../../components/provider/ProofLink';
+import ProofPreview from '../../../../components/provider/ProofPreview';
 import VideoProofUpload from '../../../../components/provider/VideoProofUpload';
 import { H1 } from '../../../../components/ui/heading-recipe';
 import { UserFacingError, userFacingMessage, serverErrorText } from '../../../../lib/friendly-error';
@@ -63,7 +65,8 @@ interface BookingDetail {
 function formatCurrency(amount: number | string | null | undefined): string {
  const n = typeof amount === 'string' ? Number(amount) : amount;
  if (n === null || n === undefined || !Number.isFinite(n)) return '—';
- return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n);
+ // Paise shown when present: a ₹1 test booking split ₹0.80 / ₹0.20 read ₹1 / ₹0.
+ return formatInrExact(n);
 }
 
 // PF-09: was `new Date(dateStr + 'T00:00:00')` against an ISO instant, which
@@ -502,12 +505,9 @@ function PriestBookingDetailInner() {
  View uploaded video
  </ProofLink>
  )}
- <div className="bg-surface-100 rounded-xl aspect-video flex items-center justify-center">
- <div className="text-center">
- <Video className="w-10 h-10 text-surface-300 mx-auto mb-2" />
- <p className="text-xs text-surface-400">Video preview</p>
- </div>
- </div>
+ {booking.videoProofUrl ? (
+ <ProofPreview bookingId={booking.id} stored={booking.videoProofUrl} token={session?.accessToken} />
+ ) : null}
 
  {booking.status === 'video_uploaded' && (
  <>

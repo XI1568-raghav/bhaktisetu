@@ -71,6 +71,7 @@ const roleBreakdownConfig: Array<{ backendKey: string; uiKey: string; color: str
  { backendKey: 'WELLNESS_INSTRUCTOR', uiKey: 'wellness_instructor', color: 'bg-teal-500' },
  { backendKey: 'GAUSHALA_MANAGER', uiKey: 'gaushala_manager', color: 'bg-amber-500' },
  { backendKey: 'TEMPLE_MANAGER', uiKey: 'temple_manager', color: 'bg-red-500' },
+ { backendKey: 'ADMIN', uiKey: 'admin', color: 'bg-surface-600' },
 ];
 
 const fullRoleLabels: Record<string, string> = {
@@ -81,6 +82,7 @@ const fullRoleLabels: Record<string, string> = {
  wellness_instructor: 'Wellness Instructors',
  gaushala_manager: 'Gaushala Managers',
  temple_manager: 'Temple Managers',
+ admin: 'Admins',
 };
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

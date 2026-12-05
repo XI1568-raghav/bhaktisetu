@@ -85,12 +85,13 @@ describe('TD-07 — the consent choice is not crowded by other overlays', () => 
     expect(screen.getByText(/Need help\? Chat with us/i)).toBeTruthy();
   });
 
-  it('the chat launcher and the aarti reminder are both behind the gate', () => {
+  it('the chat launcher is behind the gate (the aarti reminder is unmounted, Dec 2026)', () => {
     const src = code('DeferredClientWidgets.tsx');
     expect(src).toMatch(/ConsentGate/);
     const gated = /<ConsentGate>([\s\S]*?)<\/ConsentGate>/.exec(src)?.[1] ?? '';
     expect(gated).toMatch(/<LiveChatWidget\s*\/>/);
-    expect(gated).toMatch(/<StickyAartiCta\s*\/>/);
+    // Removed on the website review's ask; if it returns it must be gated too.
+    expect(src).not.toMatch(/<StickyAartiCta\s*\/>/);
   });
 
   it('the consent banner itself is NOT behind the gate', () => {

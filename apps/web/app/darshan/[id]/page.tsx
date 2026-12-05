@@ -459,11 +459,21 @@ function humanizeSlug(slug: string): string {
 }
 
 async function getRelatedStreams(
- currentId: string
+ currentId: string,
+ current?: DarshanStream | null,
 ): Promise<DarshanStream[]> {
  try {
  const res = await getLiveDarshan({ buildTime: true });
- return res.streams.filter((s) => s.id !== currentId).slice(0, 4);
+ // The page is usually reached by temple slug, so an id-only filter listed
+ // the temple being watched under "Related Temples" (tester finding).
+ return res.streams
+ .filter(
+ (s) =>
+ s.id !== currentId &&
+ s.temple.slug !== currentId &&
+ (!current || (s.id !== current.id && s.templeId !== current.templeId)),
+ )
+ .slice(0, 4);
  } catch {
  return [];
  }
@@ -610,7 +620,7 @@ export default async function DarshanDetailPage({
  );
  }
 
- const relatedStreams = await getRelatedStreams(id);
+ const relatedStreams = await getRelatedStreams(id, stream);
  const isLive = stream.status === 'live';
  const firstImg = stream.temple.images?.[0];
  const templeImage =
@@ -860,7 +870,9 @@ export default async function DarshanDetailPage({
  isLive: s.status === 'live',
  streamId: s.id,
  }))
- : fallbackRelatedTemples.map((t) => ({
+ : fallbackRelatedTemples
+ .filter((t) => t.slug !== id && t.slug !== stream.temple.slug)
+ .map((t) => ({
  ...t,
  streamId: t.slug,
  }))
@@ -885,10 +897,11 @@ export default async function DarshanDetailPage({
  <span className="text-xs text-surface-600">
  {temple.deity}
  </span>
+ {/* Derived from the temple's aarti timetable, not from a stream probe, so it must not claim LIVE. */}
  {temple.isLive && (
  <span className="inline-flex items-center gap-1 text-xs font-bold text-red-400">
  <span className="w-1.5 h-1.5 bg-red-400 rounded-full animate-pulse" />
- LIVE
+ Aarti time
  </span>
  )}
  </div>

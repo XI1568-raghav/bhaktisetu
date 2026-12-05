@@ -52,6 +52,7 @@ import { UserFacingError, serverErrorText, userFacingMessage } from '../../../li
 
 /** One row of GET /admin/users. `blocked` arrives from the AO-01 fix. */
 export interface AdminUserRecord {
+  isGurukulOwner?: boolean;
   id: string;
   fullName: string;
   email: string | null;

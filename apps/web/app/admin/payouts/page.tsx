@@ -454,9 +454,8 @@ export default function AdminPayoutsPage() {
             Earned, not yet requested
           </h2>
           <p className="text-xs text-surface-400 mt-0.5">
-            Provider balances from the ledger, excluding anything already claimed by an open request
-            above. There is no endpoint that settles one of these — a provider has to raise a payout
-            request first.
+            Provider balances that are earned but not yet claimed. A provider must raise a payout
+            request before any of this can be paid out.
           </p>
         </div>
 

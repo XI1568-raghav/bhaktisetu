@@ -1,5 +1,6 @@
 'use client';
 
+import { formatInrExact } from '../../../lib/format-money';
 import { useState, useEffect, useCallback } from 'react';
 import {
  ShoppingCart,
@@ -97,11 +98,7 @@ function isReverseTransition(from: OrderStatus, to: OrderStatus): boolean {
 }
 
 function formatCurrency(amount: number): string {
- return new Intl.NumberFormat('en-IN', {
-   style: 'currency',
-   currency: 'INR',
-   maximumFractionDigits: 0,
- }).format(amount);
+ return formatInrExact(amount);
 }
 
 function formatDateTime(dateStr: string): string {
@@ -142,7 +139,7 @@ function normalizeOrder(raw: any): Order {
  const statusHistory: StatusHistoryEntry[] = historySrc.map((h: any) => ({
    status: String(h.status || '').toUpperCase() as OrderStatus,
    changedAt: h.changedAt || h.at || h.timestamp || '',
-   changedBy: h.changedBy || h.by || null,
+   changedBy: h.changedByLabel || (h.changedBy ? "Darshya team" : null),
    note: h.note || null,
  }));
 

@@ -73,10 +73,15 @@ function iso(value: Date | string | null | undefined): string | null {
  * header "Billed", lowercase `status` to match the filter ids, `startedAt` /
  * `currentPeriodEnd` for the two date columns.
  */
-function serialise(row: Row) {
+type UserLabel = { fullName: string | null; email: string | null };
+
+function serialise(row: Row, user?: UserLabel) {
   return {
     id: row.id,
     userId: row.userId,
+    // Tester finding (Oct 2026): the User column showed bare UUIDs.
+    userName: user?.fullName ?? null,
+    userEmail: user?.email ?? null,
     planId: String(row.plan),
     plan: {
       name: String(row.plan),
@@ -122,7 +127,21 @@ const route: FastifyPluginAsync = async (app) => {
           }),
         ]);
 
-        const subscriptions = (rows as unknown as Row[]).map(serialise);
+        const userIds = [...new Set((rows as unknown as Row[]).map((r) => r.userId))];
+        // Best effort: a failed name lookup still returns the list with ids.
+        const users: Array<{ id: string } & UserLabel> = userIds.length
+          ? await Promise.resolve(
+              prisma.user.findMany({
+                where: { id: { in: userIds } },
+                take: userIds.length,
+                select: { id: true, fullName: true, email: true },
+              }),
+            )
+              .then((u) => (Array.isArray(u) ? u : []))
+              .catch(() => [])
+          : [];
+        const byId = new Map(users.map((u) => [u.id, u]));
+        const subscriptions = (rows as unknown as Row[]).map((r) => serialise(r, byId.get(r.userId)));
 
         // plan+role rollup over the rows actually returned — the same grouping
         // /admin/revenue does, so the two screens cannot disagree.

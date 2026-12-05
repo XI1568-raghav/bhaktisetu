@@ -151,7 +151,7 @@ function AdminSubscriptionsContent() {
     return subs.filter((sub) => {
       if (filter !== 'all' && sub.status !== filter) return false;
       if (s) {
-        const hay = `${sub.userId} ${sub.plan?.name ?? sub.planId} ${sub.razorpaySubscriptionId ?? ''}`.toLowerCase();
+        const hay = `${sub.userName ?? ''} ${sub.userEmail ?? ''} ${sub.userId} ${sub.plan?.name ?? sub.planId} ${sub.razorpaySubscriptionId ?? ''}`.toLowerCase();
         if (!hay.includes(s)) return false;
       }
       return true;
@@ -336,7 +336,16 @@ function AdminSubscriptionsContent() {
               <tbody>
                 {filtered.map((s) => (
                   <tr key={s.id} className="border-b border-surface-100 last:border-0 hover:bg-amber-50/30">
-                    <td className="px-4 py-3 font-mono text-xs text-surface-700">{s.userId}</td>
+                    <td className="px-4 py-3 text-xs text-surface-700">
+                      {s.userName || s.userEmail ? (
+                        <>
+                          <div className="text-sm font-medium text-surface-800">{s.userName ?? s.userEmail}</div>
+                          {s.userName && s.userEmail && <div className="text-surface-500">{s.userEmail}</div>}
+                        </>
+                      ) : (
+                        <span className="font-mono">{s.userId}</span>
+                      )}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="text-sm text-surface-800">{s.plan?.name ?? s.planId}</div>
                       {s.plan?.role && (
@@ -359,7 +368,8 @@ function AdminSubscriptionsContent() {
                       {formatDate(s.startedAt)}
                     </td>
                     <td className="px-4 py-3 text-xs text-surface-500 whitespace-nowrap">
-                      {formatDate(s.currentPeriodEnd)}
+                      {/* A free plan never renews or bills; its far-future end date read "2126". */}
+                      {(s.plan?.priceMonthly ?? 0) > 0 ? formatDate(s.currentPeriodEnd) : 'No renewal'}
                     </td>
                     <td className="px-4 py-3 text-xs text-surface-500 font-mono">
                       {s.razorpaySubscriptionId ?? '—'}

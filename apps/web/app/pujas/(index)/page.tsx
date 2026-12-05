@@ -219,7 +219,7 @@ const FALLBACK_PUJAS: PujaCard[] = [
  },
  {
  id: 'fb-3',
- slug: 'mahamrityunjaya',
+ slug: 'maha-mrityunjay-jaap',
  name: 'Maha Mrityunjaya Jaap',
  temple: 'Kashi Vishwanath, Varanasi',
  category: 'Jaap',
@@ -235,7 +235,7 @@ const FALLBACK_PUJAS: PujaCard[] = [
  },
  {
  id: 'fb-4',
- slug: 'navagraha-shanti',
+ slug: 'navgraha-shanti-puja',
  name: 'Navagraha Shanti Puja',
  temple: 'Navagraha Temple, Guwahati',
  category: 'Dosh Nivaran',
@@ -406,104 +406,6 @@ export default async function PujasPage({
  </a>
  </div>
  </section>
-
- {/* At-home services — featured */}
- <div className="container-wide pt-10">
- <div className="mb-4 flex items-end justify-between">
- <div>
- <h2 className="text-2xl md:text-3xl font-bold text-surface-800 tracking-tight">
- Pandits at your home
- </h2>
- <p className="text-sm text-surface-500 mt-1">
- Book a pandit for home pujas and marriage ceremonies, with video proof of the ceremony.
- </p>
- </div>
- </div>
-
- <div className="grid md:grid-cols-2 gap-5">
- <Link
- href="/pujas/home-puja"
- className="group relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-gradient-to-br from-saffron-50 via-sandal-cream/30 to-white p-8 hover:shadow-warm-md transition-all"
- >
- <div className="relative z-10">
- <div className="inline-flex items-center gap-2 bg-saffron-500/10 text-saffron-700 text-xs font-semibold px-3 py-1 rounded-full mb-4 border border-saffron-500/20">
- <Home className="w-3.5 h-3.5" />
- Home Puja
- </div>
- {/* DU-07: was text-2xl — identical to the h2 above it, so size stopped
-     tracking importance and a reader could not tell section from sub-item. */}
- <h3 className="text-xl font-bold text-surface-800 tracking-tight">
- Book a Pandit at Your Home
- </h3>
- <p className="mt-2 text-surface-500 text-sm">
- Griha Pravesh, Satyanarayan Katha, Navratri, Rudrabhishek, and 4 more. Starting ₹1,100.
- </p>
- <div className="mt-6 flex items-center gap-4 text-xs text-surface-600">
- <span className="flex items-center gap-1.5">
- <Shield className="w-3.5 h-3.5 text-tulsi-green" />
- Pandit paid after Aadhaar KYC
- </span>
- <span className="flex items-center gap-1.5">
- <Sparkles className="w-3.5 h-3.5 text-saffron-600" />
- {HAS_HOME_PUJA_INCLUSIONS ? 'Samagri included' : 'Details confirmed on the call'}
- </span>
- </div>
- <div className="mt-6 inline-flex items-center gap-1 font-semibold text-saffron-700 group-hover:translate-x-0.5 transition-transform">
- Explore home pujas
- <ArrowRight className="w-4 h-4" />
- </div>
- </div>
- <Home
- className="absolute -right-6 -bottom-6 w-40 h-40 text-saffron-500/10"
- strokeWidth={1}
- />
- </Link>
-
- <Link
- href="/pujas/marriage"
- className="group relative overflow-hidden rounded-2xl border border-vermillion-500/20 bg-gradient-to-br from-vermillion-500 via-saffron-600 to-saffron-500 p-8 hover:shadow-warm-md transition-all text-white"
- >
- <div className="relative z-10">
- <div className="inline-flex items-center gap-2 bg-white/20 text-white text-xs font-semibold px-3 py-1 rounded-full mb-4 backdrop-blur-sm">
- <Heart className="w-3.5 h-3.5" />
- Marriage Ceremony
- </div>
- <h3 className="text-xl font-bold tracking-tight">
- Book a Pandit for Your Wedding
- </h3>
- <p className="mt-2 text-white/90 text-sm">
- Sampoorna vivah sanskar with 7 pheras. Hindu, Arya Samaj, South Indian, Sikh blends. Starting ₹11,000.
- </p>
- <div className="mt-6 flex items-center gap-4 text-xs text-white/90">
- <span className="flex items-center gap-1.5">
-{/* TC-08 (P1, trust) — this read "Vedic certified": three static words,
-     identical for every visitor, on a card quoting a starting price, naming a
-     certification no step in the product awards or checks. `Priest.isVerified`,
-     `.verificationStatus` and `.aadhaarVerified` have no writer outside
-     apps/api/prisma/seed.ts, and `.aadhaarVerified` is read in exactly one
-     place — payment.service.ts, as a PAYOUT gate. The identical badge on
-     /pujas/marriage was corrected to the payout gate in an earlier pass and
-     this copy of it, one file away, was left standing. */}
- <Shield className="w-3.5 h-3.5" />
- Pandit paid only after Aadhaar KYC
- </span>
- <span className="flex items-center gap-1.5">
- <Sparkles className="w-3.5 h-3.5" />
- {HAS_HOME_PUJA_INCLUSIONS ? 'Full samagri included' : 'Details confirmed on the call'}
- </span>
- </div>
- <div className="mt-6 inline-flex items-center gap-1 font-semibold group-hover:translate-x-0.5 transition-transform">
- Explore wedding pandits
- <ArrowRight className="w-4 h-4" />
- </div>
- </div>
- <Heart
- className="absolute -right-6 -bottom-6 w-40 h-40 text-white/10"
- strokeWidth={1}
- />
- </Link>
- </div>
- </div>
 
  <div className="container-wide py-8">
  {/* Filters — DB-04 / PF-02: a real GET form. Same zero-client-JS pattern as
@@ -799,6 +701,105 @@ export default async function PujasPage({
  </div>
  )}
 
+ </div>
+
+ {/* At-home services. Website review (Dec 2026): a devotee who opens /pujas
+     came for pujas, so the catalogue comes first and this sits below it. */}
+ <div className="container-wide pb-12">
+ <div className="mb-4 flex items-end justify-between">
+ <div>
+ <h2 className="text-2xl md:text-3xl font-bold text-surface-800 tracking-tight">
+ Pandits at your home
+ </h2>
+ <p className="text-sm text-surface-500 mt-1">
+ Book a pandit for home pujas and marriage ceremonies, with video proof of the ceremony.
+ </p>
+ </div>
+ </div>
+
+ <div className="grid md:grid-cols-2 gap-5">
+ <Link
+ href="/pujas/home-puja"
+ className="group relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-gradient-to-br from-saffron-50 via-sandal-cream/30 to-white p-8 hover:shadow-warm-md transition-all"
+ >
+ <div className="relative z-10">
+ <div className="inline-flex items-center gap-2 bg-saffron-500/10 text-saffron-700 text-xs font-semibold px-3 py-1 rounded-full mb-4 border border-saffron-500/20">
+ <Home className="w-3.5 h-3.5" />
+ Home Puja
+ </div>
+ {/* DU-07: was text-2xl — identical to the h2 above it, so size stopped
+     tracking importance and a reader could not tell section from sub-item. */}
+ <h3 className="text-xl font-bold text-surface-800 tracking-tight">
+ Book a Pandit at Your Home
+ </h3>
+ <p className="mt-2 text-surface-500 text-sm">
+ Griha Pravesh, Satyanarayan Katha, Navratri, Rudrabhishek, and 4 more. Starting ₹1,100.
+ </p>
+ <div className="mt-6 flex items-center gap-4 text-xs text-surface-600">
+ <span className="flex items-center gap-1.5">
+ <Shield className="w-3.5 h-3.5 text-tulsi-green" />
+ Pandit paid after Aadhaar KYC
+ </span>
+ <span className="flex items-center gap-1.5">
+ <Sparkles className="w-3.5 h-3.5 text-saffron-600" />
+ {HAS_HOME_PUJA_INCLUSIONS ? 'Samagri included' : 'Details confirmed on the call'}
+ </span>
+ </div>
+ <div className="mt-6 inline-flex items-center gap-1 font-semibold text-saffron-700 group-hover:translate-x-0.5 transition-transform">
+ Explore home pujas
+ <ArrowRight className="w-4 h-4" />
+ </div>
+ </div>
+ <Home
+ className="absolute -right-6 -bottom-6 w-40 h-40 text-saffron-500/10"
+ strokeWidth={1}
+ />
+ </Link>
+
+ <Link
+ href="/pujas/marriage"
+ className="group relative overflow-hidden rounded-2xl border border-vermillion-500/20 bg-gradient-to-br from-vermillion-500 via-saffron-600 to-saffron-500 p-8 hover:shadow-warm-md transition-all text-white"
+ >
+ <div className="relative z-10">
+ <div className="inline-flex items-center gap-2 bg-white/20 text-white text-xs font-semibold px-3 py-1 rounded-full mb-4 backdrop-blur-sm">
+ <Heart className="w-3.5 h-3.5" />
+ Marriage Ceremony
+ </div>
+ <h3 className="text-xl font-bold tracking-tight">
+ Book a Pandit for Your Wedding
+ </h3>
+ <p className="mt-2 text-white/90 text-sm">
+ Sampoorna vivah sanskar with 7 pheras. Hindu, Arya Samaj, South Indian, Sikh blends. Starting ₹11,000.
+ </p>
+ <div className="mt-6 flex items-center gap-4 text-xs text-white/90">
+ <span className="flex items-center gap-1.5">
+{/* TC-08 (P1, trust) — this read "Vedic certified": three static words,
+     identical for every visitor, on a card quoting a starting price, naming a
+     certification no step in the product awards or checks. `Priest.isVerified`,
+     `.verificationStatus` and `.aadhaarVerified` have no writer outside
+     apps/api/prisma/seed.ts, and `.aadhaarVerified` is read in exactly one
+     place — payment.service.ts, as a PAYOUT gate. The identical badge on
+     /pujas/marriage was corrected to the payout gate in an earlier pass and
+     this copy of it, one file away, was left standing. */}
+ <Shield className="w-3.5 h-3.5" />
+ Pandit paid only after Aadhaar KYC
+ </span>
+ <span className="flex items-center gap-1.5">
+ <Sparkles className="w-3.5 h-3.5" />
+ {HAS_HOME_PUJA_INCLUSIONS ? 'Full samagri included' : 'Details confirmed on the call'}
+ </span>
+ </div>
+ <div className="mt-6 inline-flex items-center gap-1 font-semibold group-hover:translate-x-0.5 transition-transform">
+ Explore wedding pandits
+ <ArrowRight className="w-4 h-4" />
+ </div>
+ </div>
+ <Heart
+ className="absolute -right-6 -bottom-6 w-40 h-40 text-white/10"
+ strokeWidth={1}
+ />
+ </Link>
+ </div>
  </div>
  </div>
  );

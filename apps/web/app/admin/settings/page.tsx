@@ -197,8 +197,8 @@ function AdminSettingsContent() {
       <div>
         <h1 className={H1.portal}>Settings</h1>
         <p className="text-sm text-surface-500 mt-0.5">
-          What the platform is configured to do. Everything here is read-only — there is no
-          settings endpoint, so a control on this screen could only pretend.
+          What the platform is currently set to do. This page is view-only; settings are changed
+          by the engineering team.
         </p>
       </div>
 
@@ -455,9 +455,8 @@ function AdminSettingsContent() {
               <Link href="/admin/users" className="text-saffron-600 font-medium">
                 User Management
               </Link>
-              . There is deliberately no &ldquo;Add Admin&rdquo; form here: POST /admin/users answers
-              &ldquo;User created&rdquo; without creating anyone, so a form on this screen would hand
-              out admin access that does not exist.
+              . Admin access is granted by the engineering team, so there is no &ldquo;Add Admin&rdquo;
+              form on this screen.
             </p>
           </div>
         </div>

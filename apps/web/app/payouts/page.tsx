@@ -10,6 +10,7 @@
  * and lists their payout request history.
  */
 
+import { formatInrExact } from '../../lib/format-money';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { IndianRupee, Clock, CheckCircle2, Loader2, AlertCircle, Wallet, ArrowUpRight } from 'lucide-react';
@@ -67,7 +68,7 @@ interface PayoutRow {
 const PROVIDER_ROLES: UserRole[] = ['priest', 'astrologer', 'wellness_instructor', 'store_owner', 'temple_manager', 'gaushala_manager', 'admin'];
 
 function formatINR(n: number): string {
-  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n);
+  return formatInrExact(n);
 }
 
 function PayoutsContent() {
@@ -221,8 +222,8 @@ function PayoutsContent() {
 
         {(balance?.upcomingInr ?? 0) > 0 ? (
           <p className="mt-3 text-xs text-surface-500" data-testid="upcoming-inr">
-            {money(balance?.upcomingInr)} earned from upcoming sessions. It becomes available to
-            withdraw after the session has been held.
+            {money(balance?.upcomingInr)} earned from upcoming bookings and sessions. It becomes available to
+            withdraw once that booking or session is completed.
           </p>
         ) : null}
 

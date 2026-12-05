@@ -118,8 +118,9 @@ describe('/temples count line never reports a subset larger than its total', () 
     // This read 33 (22 rich cards + 11 unmatched API rows) until TD-03: the
     // curated map holds Ramanathaswamy twice, as `rameswaram` and
     // `rameshwaram`, and the grid now collapses a temple's aliases onto one
-    // card, so the rich half contributes 21.
-    expect(temples.length).toBe(32);
+    // card, so the rich half contributes 21. The seven Kashi temples added in
+    // Dec 2026 (temple-details-kashi.ts) take the rich half to 28.
+    expect(temples.length).toBe(39);
     expect(total).toBeGreaterThanOrEqual(temples.length);
     // TD-03: and no two cards are the same temple.
     expect(new Set(temples.map((t) => t.slug)).size).toBe(temples.length);

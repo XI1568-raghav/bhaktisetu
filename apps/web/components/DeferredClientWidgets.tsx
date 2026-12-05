@@ -23,10 +23,9 @@ const LiveChatWidget = dynamic(() => import('./LiveChatWidget'), {
  loading: () => null,
 });
 
-const StickyAartiCta = dynamic(() => import('./home/StickyAartiCta'), {
- ssr: false,
- loading: () => null,
-});
+// Website review (Dec 2026): the slide-up aarti card at the bottom right was
+// named as a distraction from booking and is no longer mounted. The component
+// and its tests stay so it can come back as a deliberate, page-scoped element.
 
 const HeaderScrollShadow = dynamic(() => import('./HeaderScrollShadow'), {
  ssr: false,
@@ -64,7 +63,6 @@ export function DeferredClientWidgets() {
  <CartDrawer />
  <ConsentGate>
  <LiveChatWidget />
- <StickyAartiCta />
  </ConsentGate>
  <HeaderScrollShadow />
  <CookieBanner />

@@ -49,9 +49,20 @@ function formatEarning(value: number | null | undefined): string | null {
   return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 }
 
-export default function OpenRequests() {
+/**
+ * `hideEmpty` + `onCount` let the Offers page show ONE empty state for both
+ * lists. Tester finding (Oct 2026): "No open requests" and "No open offers"
+ * stacked two empty boxes on one screen.
+ */
+export default function OpenRequests({
+  hideEmpty = false,
+  onCount,
+}: { hideEmpty?: boolean; onCount?: (n: number) => void } = {}) {
   const { session } = useAuth();
   const [rows, setRows] = useState<OpenRequestRow[]>([]);
+  useEffect(() => {
+    onCount?.(rows.length);
+  }, [rows.length, onCount]);
   const [eligible, setEligible] = useState(true);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -177,7 +188,7 @@ export default function OpenRequests() {
             </Link>
           </p>
         </div>
-      ) : rows.length === 0 ? (
+      ) : rows.length === 0 && hideEmpty ? null : rows.length === 0 ? (
         <div className="rounded-xl border border-surface-200 bg-white p-5 text-sm text-surface-600">
           <p className="font-medium text-surface-700">No open requests right now</p>
           <p className="mt-1">New paid bookings appear here. Check back during the day.</p>

@@ -53,6 +53,16 @@
 
 **Invariants (do not break):** `Commission.amount` = provider earning, `percentage` = platform take rate; payout rails mutually exclusive (`createPriestPayout` refuses when a Commission owns the booking); provider earnings held until performed/proved; COD creates no commission; NRI price 2.5x charged in INR; rate-limit trust rule (see env-vars.md); refunds idempotent with money-audit rows.
 
+## Dec 2026 round: Kashi temples, booking flow, tester PDFs (branch `claude/charming-curie-y0cbps`, not merged or deployed)
+
+- **P0, owner only:** on 2026-12-05 `api.darshya.online` returned Render 503 "This service has been suspended". Login, booking, payments and every portal are down; the website itself is up. Restore it in Render billing/dashboard.
+- **Kashi temples:** 7 temples are shown first. Production needs `ops/sql/seed-kashi-temples-2026-12.sql` (dry run first). Runbook, photo gap and the 4 deferred temples: `docs/kashi-temples-2026-12.md`.
+- **Booking wizard is now 3 steps** (Sri Mandir review). Step 2 has the WhatsApp number and a prasad Yes/No; payment is merged into Review & Pay. The number reaches the pandit in `specialInstructions`, with no schema change. An instant WhatsApp message still waits on the Meta template approval (founder-gated).
+- **Proof reuse closed.** A video link or the same uploaded bytes (ETag + size) cannot prove two bookings. Rule: `apps/api/src/lib/proof-reuse.ts`. The table `booking_proof_fingerprints` is created lazily; no migration is needed.
+- **Fixed in a second commit:** gaushala cow count (48), store-admin dashes on load failure (52), admin payouts/settings/refunds wording (58/59/72/73), store order PATCH names, payment status for store owners and status-history labels (item 7).
+- **Also fixed:** darshan related-temple pill now reads "Aarti time" (it comes from the timetable, not a stream probe; a real live probe is still open), gurukul-owner tag in admin users, priest proof video preview, itemName on provider earnings.
+- **Still open:** admin net revenue should subtract temple payouts (accounting call, optional).
+
 ## Provider approval removed (2026-10-23, branch feat/no-role-approval, not merged/deployed)
 
 All six provider roles go live on submit (`REQUIRE_PROVIDER_APPROVAL` unset = off; set `true` to restore the gate). Owner actions: review then run `ops/sql/activate-pending-providers-2026-10.sql` through `prod-db-task.yml` (dry-run first) for providers already pending; deploy web then API. Details: `docs/auth-model.md` "Provider approval".

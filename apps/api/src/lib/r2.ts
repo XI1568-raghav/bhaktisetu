@@ -406,7 +406,7 @@ export async function signProofRead(key: string, expiresInSec = 300): Promise<st
 }
 
 export type ProofInspection =
-  | { ok: true; bytes: number }
+  | { ok: true; bytes: number; etag?: string | null }
   | { ok: false; reason: 'missing' | 'empty' | 'not_video' | 'too_large' | 'unreachable' };
 
 /**
@@ -440,7 +440,7 @@ export async function inspectProofObject(key: string): Promise<ProofInspection> 
     const head = await fetch(url, { headers: { Range: 'bytes=0-15' }, signal: AbortSignal.timeout(5000) });
     if (!head.ok) return { ok: false, reason: head.status >= 500 ? 'unreachable' : 'missing' };
     if (!looksLikeVideoContainer(new Uint8Array(await head.arrayBuffer()).subarray(0, 16))) return { ok: false, reason: 'not_video' };
-    return { ok: true, bytes: len };
+    return { ok: true, bytes: len, etag: res.headers.get('etag') };
   } catch {
     return { ok: false, reason: 'unreachable' };
   }
