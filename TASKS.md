@@ -53,15 +53,15 @@
 
 **Invariants (do not break):** `Commission.amount` = provider earning, `percentage` = platform take rate; payout rails mutually exclusive (`createPriestPayout` refuses when a Commission owns the booking); provider earnings held until performed/proved; COD creates no commission; NRI price 2.5x charged in INR; rate-limit trust rule (see env-vars.md); refunds idempotent with money-audit rows.
 
-## Dec 2026 round: Kashi temples, booking flow, tester PDFs (branch `claude/charming-curie-y0cbps`, not merged or deployed)
+## Dec 2026 round: Kashi temples, booking flow, tester PDFs (merged #385 `5484406c`, LIVE 2026-12-05)
 
-- **P0, owner only:** on 2026-12-05 `api.darshya.online` returned Render 503 "This service has been suspended". Login, booking, payments and every portal are down; the website itself is up. Restore it in Render billing/dashboard.
-- **Kashi temples:** 7 temples are shown first. Production needs `ops/sql/seed-kashi-temples-2026-12.sql` (dry run first). Runbook, photo gap and the 4 deferred temples: `docs/kashi-temples-2026-12.md`.
-- **Booking wizard is now 3 steps** (Sri Mandir review). Step 2 has the WhatsApp number and a prasad Yes/No; payment is merged into Review & Pay. The number reaches the pandit in `specialInstructions`, with no schema change. An instant WhatsApp message still waits on the Meta template approval (founder-gated).
-- **Proof reuse closed.** A video link or the same uploaded bytes (ETag + size) cannot prove two bookings. Rule: `apps/api/src/lib/proof-reuse.ts`. The table `booking_proof_fingerprints` is created lazily; no migration is needed.
-- **Fixed in a second commit:** gaushala cow count (48), store-admin dashes on load failure (52), admin payouts/settings/refunds wording (58/59/72/73), store order PATCH names, payment status for store owners and status-history labels (item 7).
-- **Also fixed:** darshan related-temple pill now reads "Aarti time" (it comes from the timetable, not a stream probe; a real live probe is still open), gurukul-owner tag in admin users, priest proof video preview, itemName on provider earnings.
-- **Still open:** admin net revenue should subtract temple payouts (accounting call, optional).
+- **Live:** web (Cloudflare run 47561390955) and API (Render, pinned `-f commit=5484406c`; `/health` ok). `prod-like-smoke.sh` passed first. No migration needed (`booking_proof_fingerprints` is created lazily).
+- **Owner, blocking:** the GitHub secret behind `prod-db-task.yml` has a stale Supabase password (`password authentication failed for user "postgres"`, runs 47562612060 and 47567731526). Fix the secret, then run `ops/sql/seed-kashi-temples-2026-12.sql` as dry-run, then apply. Until then the 7 Kashi temples exist only as web cards: the API lists only `kashi-vishwanath-varanasi`, so they cannot be booked. Runbook, photo gap and the 4 deferred temples: `docs/kashi-temples-2026-12.md`.
+- **Booking wizard is 3 steps.** Step 2 has the WhatsApp number and a prasad Yes/No; payment is merged into Review & Pay. The number reaches the pandit in `specialInstructions`. An instant WhatsApp message waits on Meta template approval (founder-gated).
+- **Proof reuse closed:** one link or the same bytes (ETag + size) cannot prove two bookings (`apps/api/src/lib/proof-reuse.ts`).
+- **Also shipped:** gaushala registered cows, store order names/payment status/history labels, store-admin dash on load failure, plain admin wording, priest proof preview, earnings item names, gurukul-owner tag, admin net revenue minus temple share, related-temple pill reads "Aarti time".
+- **Not verified live:** logged-in flows, proof upload, any payment (Razorpay key was rejected on 2026-11-02; recheck `/admin/diagnostics/razorpay`).
+- **Still open:** a real stream probe for the darshan LIVE label; real temple photos (deity artwork shown meanwhile); WhatsApp templates; confirm prices and the 4 deferred temples with the Kashi pandits.
 
 ## Provider approval removed (2026-10-23, branch feat/no-role-approval, not merged/deployed)
 
