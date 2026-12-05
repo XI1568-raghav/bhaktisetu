@@ -139,7 +139,7 @@ function normalizeOrder(raw: any): Order {
  const statusHistory: StatusHistoryEntry[] = historySrc.map((h: any) => ({
    status: String(h.status || '').toUpperCase() as OrderStatus,
    changedAt: h.changedAt || h.at || h.timestamp || '',
-   changedBy: h.changedBy || h.by || null,
+   changedBy: h.changedByLabel || (h.changedBy ? "Darshya team" : null),
    note: h.note || null,
  }));
 

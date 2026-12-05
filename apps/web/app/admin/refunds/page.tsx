@@ -451,7 +451,8 @@ export default function AdminRefundsPage() {
 
         {schemaNote && (
           <p className="px-5 py-3 text-xs text-surface-400 border-t border-[var(--color-border)]">
-            {schemaNote}
+            {/* The server note is developer wording; show a plain one. */}
+            Some refund details are not available yet. The list above is still complete.
           </p>
         )}
       </div>

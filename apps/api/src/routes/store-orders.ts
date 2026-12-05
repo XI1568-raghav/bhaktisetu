@@ -173,11 +173,21 @@ function serializeOrder(order: any, productNameMap?: Map<string, string>) {
     0,
   );
   const { payment: paymentRow, ...orderRest } = order;
+  // Status history stores the acting user's id. The screen printed it as
+  // "by <uuid>" (payment QA). Name the role instead: the buyer, or the team.
+  const statusHistory = Array.isArray(order.statusHistory)
+    ? order.statusHistory.map((h: any) => ({
+        ...h,
+        changedByLabel:
+          h?.changedBy == null ? 'System' : h.changedBy === order.userId ? 'Customer' : 'Darshya team',
+      }))
+    : order.statusHistory;
   // Lets the order list say whether money was actually taken (a COD or unpaid
   // order must not read "Total paid"). null = no payment on file.
   const paymentStatus: string | null = paymentRow?.status ?? (order.paymentId ? 'unknown' : null);
   return {
     ...orderRest,
+    statusHistory,
     paymentStatus,
     items,
     customerName,
@@ -186,6 +196,15 @@ function serializeOrder(order: any, productNameMap?: Map<string, string>) {
     deliveryFeeInr: Math.max(0, Math.round((totalAmount - subtotalInr) * 100) / 100),
     totalAmountInr: order.totalAmountInr?.toString?.() ?? order.totalAmountInr,
   };
+}
+
+async function productNamesFor(order: { items?: unknown }): Promise<Map<string, string>> {
+  const ids = Array.isArray(order.items)
+    ? [...new Set((order.items as any[]).map((it) => it?.productId).filter(Boolean))]
+    : [];
+  if (ids.length === 0) return new Map();
+  const named = (await prisma.storeProduct.findMany({ where: { id: { in: ids } }, select: { id: true, name: true }, take: ids.length })) ?? [];
+  return new Map(named.map((p) => [p.id, p.name]));
 }
 
 export async function storeOrderRoutes(server: FastifyInstance) {
@@ -395,7 +414,7 @@ export async function storeOrderRoutes(server: FastifyInstance) {
       const all = await prisma.storeOrder.findMany({
         orderBy: { createdAt: 'desc' },
         take: 200,
-        include: { user: { select: { fullName: true } } },
+        include: { user: { select: { fullName: true } }, payment: { select: { status: true } } },
       });
       orders = all.filter((o) =>
         Array.isArray(o.items) &&
@@ -552,7 +571,7 @@ export async function storeOrderRoutes(server: FastifyInstance) {
           'store-commission',
         );
       }
-      return reply.send({ data: serializeOrder(updated) });
+      return reply.send({ data: serializeOrder(updated, await productNamesFor(updated)) });
     }
   );
 
@@ -757,7 +776,7 @@ export async function storeOrderRoutes(server: FastifyInstance) {
         }
       })(), 'store-invoice');
 
-      return reply.send({ data: serializeOrder(updated) });
+      return reply.send({ data: serializeOrder(updated, await productNamesFor(updated)) });
     }
   );
 }

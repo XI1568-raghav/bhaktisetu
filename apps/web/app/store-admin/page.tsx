@@ -45,7 +45,7 @@ interface StoreOrderApi {
 
 interface DashboardData {
  revenue: { total: number; thisMonth: number; pending: number; onlineYear?: number; codYear?: number };
- products: { total: number; active: number; outOfStock: number };
+ products: { total: number; active: number; outOfStock: number; /** false when the product list could not be read */ known?: boolean };
  orders: {
    total: number;
    pending: number;
@@ -264,7 +264,9 @@ export default function StoreAdminDashboard() {
        const agg = aggregateFromOrders(orders);
 
        // Products summary — best-effort. If unavailable, leave zeros.
-       let productsSummary = { total: 0, active: 0, outOfStock: 0 };
+       // known stays false until the list loads: a failed read must show a dash and
+ // a retry, not a confident "0 products" (tester finding).
+ let productsSummary: DashboardData['products'] = { total: 0, active: 0, outOfStock: 0, known: false };
        let topProducts: DashboardData['topProducts'] = [];
        try {
          // P0 #S-06 (2026-07-09): pull from the owner-scoped /store-admin/products
@@ -290,6 +292,7 @@ export default function StoreAdminDashboard() {
              total: list.length,
              active: list.filter((p) => p.isActive !== false).length,
              outOfStock: list.filter((p) => (p.stock ?? 0) <= 0).length,
+             known: true,
            };
            // Only fall back to client product-list aggregation if server endpoint did not return topProducts.
            if (!serverTopProducts || serverTopProducts.length === 0) {
@@ -391,9 +394,9 @@ export default function StoreAdminDashboard() {
  ];
 
  const statCards = [
-   { label: 'Total Products', value: data.products.total, sub: `${data.products.active} active`, icon: Package, color: 'text-blue-600', bg: 'bg-blue-50' },
+   { label: 'Total Products', value: data.products.known === false ? '—' : data.products.total, sub: data.products.known === false ? 'could not load. Reload to retry' : `${data.products.active} active`, icon: Package, color: 'text-blue-600', bg: 'bg-blue-50' },
    { label: 'Total Orders', value: data.orders.total, sub: `${data.orders.pending} pending`, icon: ShoppingCart, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-   { label: 'Out of Stock', value: data.products.outOfStock, sub: 'items', icon: AlertCircle, color: 'text-red-500', bg: 'bg-red-50' },
+   { label: 'Out of Stock', value: data.products.known === false ? '—' : data.products.outOfStock, sub: 'items', icon: AlertCircle, color: 'text-red-500', bg: 'bg-red-50' },
    { label: 'Shipped', value: data.orders.shipped, sub: 'in transit', icon: TrendingUp, color: 'text-saffron-600', bg: 'bg-saffron-50' },
  ];
 

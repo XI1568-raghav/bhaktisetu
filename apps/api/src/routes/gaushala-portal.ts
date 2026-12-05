@@ -75,7 +75,7 @@ export async function gaushalaPortalRoutes(server: FastifyInstance) {
     // Latency: the profile read and the five aggregates are all keyed on the user
     // id alone, so they share one round trip instead of two. A user with no
     // profile still gets the empty answer; the aggregates are simply dropped.
-    const [profile, [donorRows, totalSum, monthSum, recent, recentCows]] = await Promise.all([
+    const [profile, [donorRows, totalSum, monthSum, recent, recentCows, registeredCows]] = await Promise.all([
       prisma.gaushalaProfile.findUnique({ where: { userId } }),
       Promise.all([
         prisma.donation.findMany({
@@ -99,6 +99,7 @@ export async function gaushalaPortalRoutes(server: FastifyInstance) {
           orderBy: { createdAt: 'desc' },
           take: 5,
         }),
+        prisma.cow.count({ where: { gaushalaId: userId } }),
       ]),
     ]);
     if (!profile) {
@@ -115,7 +116,11 @@ export async function gaushalaPortalRoutes(server: FastifyInstance) {
     return reply.send({
       profile,
       stats: {
-        totalCows: profile.totalCows,
+        // totalCows is the number the manager declared at sign-up; the
+        // dashboard tile shows the cows actually registered when there are any.
+        totalCows: registeredCows > 0 ? registeredCows : profile.totalCows,
+        declaredCows: profile.totalCows,
+        registeredCows,
         totalDonors: donorRows.length,
         totalDonationsInr: Number(totalSum._sum.amountInr ?? 0),
         monthDonationsInr: Number(monthSum._sum.amountInr ?? 0),
