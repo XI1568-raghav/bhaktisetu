@@ -377,10 +377,13 @@ export default function DonationForm({
           </div>
           <p className="mt-3 flex items-start gap-2 text-xs text-surface-500">
             <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-            A signed PDF receipt has been emailed to <strong>{donorEmail}</strong>.{' '}
-            {HAS_80G
-              ? 'Save it for your tax filing.'
-              : 'It is proof of your donation; it is not a Section 80G certificate.'}
+            {/* One span: as bare flex children the words broke into columns. */}
+            <span>
+              A signed PDF receipt has been emailed to <strong>{donorEmail}</strong>.{' '}
+              {HAS_80G
+                ? 'Save it for your tax filing.'
+                : 'It is proof of your donation; it is not a Section 80G certificate.'}
+            </span>
           </p>
         </div>
 

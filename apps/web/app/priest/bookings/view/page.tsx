@@ -1,5 +1,6 @@
 'use client';
 
+import { formatInrExact } from '../../../../lib/format-money';
 import { Suspense, useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -63,7 +64,8 @@ interface BookingDetail {
 function formatCurrency(amount: number | string | null | undefined): string {
  const n = typeof amount === 'string' ? Number(amount) : amount;
  if (n === null || n === undefined || !Number.isFinite(n)) return '—';
- return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n);
+ // Paise shown when present: a ₹1 test booking split ₹0.80 / ₹0.20 read ₹1 / ₹0.
+ return formatInrExact(n);
 }
 
 // PF-09: was `new Date(dateStr + 'T00:00:00')` against an ISO instant, which

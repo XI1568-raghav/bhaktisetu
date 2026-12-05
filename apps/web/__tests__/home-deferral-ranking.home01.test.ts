@@ -82,6 +82,13 @@
  *  6  Daily panchang in your inbox             1,134 B    0      no
  *     ThisWeek                                    32 B    0      (async, stubbed)
  *
+ * ADDED 2026-12-05 (website review: "show the pujas directly as cards"):
+ *     Book a puja (PopularPujas)             11,012 B    6      no
+ * It carries six images, so it falls under the same rule as rows 2 and 4:
+ * every image is `loading="lazy"` with srcSet + sizes, and the section is not
+ * deferred. Measured with this file's own scan. The page wrapper now has 10
+ * top-level children.
+ *
  * ── WHAT THE RANKING SAYS TO DO, AND WHAT THIS FILE THEREFORE ASSERTS ─────
  *
  * (a) Every below-fold, image-free row over the 3 KB floor now carries
@@ -200,7 +207,7 @@ describe('[HOME-01] the ranking describes the page that exists', () => {
       'the homepage top-level child count moved. Re-measure the ranked deferral ' +
         'list in this file header before changing this number — a ranking that ' +
         'names sections the page no longer has is what this file exists to prevent.',
-    ).toBe(9);
+    ).toBe(10);
   });
 
   it('the rows the two earlier rankings put at #1 and #4 are genuinely gone', () => {

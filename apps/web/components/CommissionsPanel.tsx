@@ -1,5 +1,6 @@
 'use client';
 
+import { formatInrExact } from '../lib/format-money';
 import { useEffect, useMemo, useState } from 'react';
 import {
  Loader2,
@@ -66,11 +67,8 @@ function toNumber(v: string | number | null | undefined): number | null {
 function formatINR(v: string | number | null | undefined): string {
  const n = toNumber(v);
  if (n === null) return '—';
- return new Intl.NumberFormat('en-IN', {
- style: 'currency',
- currency: 'INR',
- maximumFractionDigits: 0,
- }).format(n);
+ // Paise shown when present (payment QA: ₹0.80 earnings read ₹1).
+ return formatInrExact(n);
 }
 
 function formatDate(iso: string | null | undefined): string {

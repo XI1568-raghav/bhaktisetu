@@ -66,6 +66,9 @@ export interface SubscriptionPlan {
 export interface MarketplaceSubscription {
   id: string;
   userId: string;
+  /** Admin list only: who the subscription belongs to. */
+  userName?: string | null;
+  userEmail?: string | null;
   planId: string;
   plan?: SubscriptionPlan;
   status: SubscriptionStatus;

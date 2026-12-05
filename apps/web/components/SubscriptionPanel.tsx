@@ -271,11 +271,16 @@ export function SubscriptionPanel({ role, title, description }: Props) {
  <span className="inline-flex items-center gap-1">
  <Calendar className="w-3.5 h-3.5" /> Started {formatDate(current.startedAt)}
  </span>
- {current.currentPeriodEnd && (
+ {/* A free plan never renews; its far-future end date read "Renews 2126". */}
+ {current.currentPeriodEnd && (current.plan?.priceMonthly ?? 0) > 0 ? (
  <span className="inline-flex items-center gap-1">
  <CreditCard className="w-3.5 h-3.5" /> Renews {formatDate(current.currentPeriodEnd)}
  </span>
- )}
+ ) : (current.plan?.priceMonthly ?? 0) <= 0 && current.plan ? (
+ <span className="inline-flex items-center gap-1">
+ <CreditCard className="w-3.5 h-3.5" /> Free plan · no renewal
+ </span>
+ ) : null}
  </div>
  </div>
  {current.status === 'active' && (

@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { H1 } from '../../../components/ui/heading-recipe';
 import { getTemples, type TempleListItem } from '../../../lib/api';
-import { TEMPLE_DETAILS, type TempleDetailRich } from '../../../lib/temple-details';
+import { TEMPLE_DETAILS, FEATURED_TEMPLE_SLUGS, type TempleDetailRich } from '../../../lib/temple-details';
 import { TemplesBrowser, type TempleCardData } from '../../../components/temples/TemplesBrowser';
 import { canonicalTempleSlug } from '../../../lib/temple-slug';
 import { dedupeTempleCards } from '../../../lib/temple-grid';
@@ -21,6 +21,11 @@ export const metadata: Metadata = {
  description:
  'Explore sacred temples across India. Find temples by state, deity or tradition. Watch live darshan, book pujas with video proof, and plan your pilgrimage.',
 };
+
+function featuredRankOf(slug: string): { featuredRank?: number } {
+ const i = FEATURED_TEMPLE_SLUGS.indexOf(slug);
+ return i >= 0 ? { featuredRank: i } : {};
+}
 
 // Derive card data from the rich detail map (always available, no API dependency)
 function richToCard(t: TempleDetailRich): TempleCardData {
@@ -48,6 +53,7 @@ function richToCard(t: TempleDetailRich): TempleCardData {
  isShaktiPeetha: !!t.isShaktiPeetha,
  isDivyaDesam: !!t.isDivyaDesam,
  popularity: t.isJyotirlinga ? 100 : t.isDivyaDesam ? 90 : t.isShaktiPeetha ? 85 : 70,
+ ...featuredRankOf(t.slug),
  hasRichDetail: true,
  imageUrl: null,
  };

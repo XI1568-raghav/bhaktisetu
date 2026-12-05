@@ -53,6 +53,23 @@
 
 **Invariants (do not break):** `Commission.amount` = provider earning, `percentage` = platform take rate; payout rails mutually exclusive (`createPriestPayout` refuses when a Commission owns the booking); provider earnings held until performed/proved; COD creates no commission; NRI price 2.5x charged in INR; rate-limit trust rule (see env-vars.md); refunds idempotent with money-audit rows.
 
+## Dec 2026 round: Kashi temples, booking flow, tester PDFs (branch `claude/charming-curie-y0cbps`, not merged or deployed)
+
+- **P0, owner only:** on 2026-12-05 `api.darshya.online` returned Render 503 "This service has been suspended". Login, booking, payments and every portal are down; the website itself is up. Restore it in Render billing/dashboard.
+- **Kashi temples:** 7 temples are shown first. Production needs `ops/sql/seed-kashi-temples-2026-12.sql` (dry run first). Runbook, photo gap and the 4 deferred temples: `docs/kashi-temples-2026-12.md`.
+- **Booking wizard is now 3 steps** (Sri Mandir review). Step 2 has the WhatsApp number and a prasad Yes/No; payment is merged into Review & Pay. The number reaches the pandit in `specialInstructions`, with no schema change. An instant WhatsApp message still waits on the Meta template approval (founder-gated).
+- **Proof reuse closed.** A video link or the same uploaded bytes (ETag + size) cannot prove two bookings. Rule: `apps/api/src/lib/proof-reuse.ts`. The table `booking_proof_fingerprints` is created lazily; no migration is needed.
+- **Still open from tester PDFs:**
+  - darshan LIVE pill comes from the aarti schedule (6a);
+  - gaushala "Total cows" is declared, not registered (48);
+  - store-admin zero on load failure (52);
+  - gurukul tag in admin users (54);
+  - admin copy on refunds, payouts and settings (58/59/72/73);
+  - store order PATCH names, payment fields and status-history "by" (PDF item 7);
+  - priest proof video preview (11);
+  - wellness earnings item names (12);
+  - admin net revenue minus temple payouts (2).
+
 ## Provider approval removed (2026-10-23, branch feat/no-role-approval, not merged/deployed)
 
 All six provider roles go live on submit (`REQUIRE_PROVIDER_APPROVAL` unset = off; set `true` to restore the gate). Owner actions: review then run `ops/sql/activate-pending-providers-2026-10.sql` through `prod-db-task.yml` (dry-run first) for providers already pending; deploy web then API. Details: `docs/auth-model.md` "Provider approval".

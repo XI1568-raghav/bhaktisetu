@@ -59,6 +59,7 @@ const sidebarLinks = [
   { href: '/admin/reports', label: 'Reports', icon: BarChart3 },
   { href: '/admin/metrics', label: 'Metrics', icon: BarChart3 },
   { href: '/admin/agents', label: 'Agents', icon: Bot },
+  { href: '/admin/roadmap', label: 'Roadmap', icon: ListChecks },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 

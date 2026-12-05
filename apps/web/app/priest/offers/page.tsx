@@ -94,6 +94,7 @@ function PriestOffersInner() {
   const [offers, setOffers] = useState<DispatchOffer[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [openRequestCount, setOpenRequestCount] = useState(0);
   const [actionOn, setActionOn] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<{ bookingId: string; message: string } | null>(null);
@@ -201,7 +202,7 @@ function PriestOffersInner() {
         </p>
       </div>
 
-      <OpenRequests />
+      <OpenRequests hideEmpty onCount={setOpenRequestCount} />
 
       {confirmed && (
         <div className="rounded-lg border border-tulsi-green-light bg-tulsi-green-light/20 px-4 py-3 text-sm text-tulsi-green flex items-start gap-2">
@@ -246,10 +247,10 @@ function PriestOffersInner() {
             Try again
           </button>
         </div>
-      ) : offers.length === 0 ? (
+      ) : offers.length === 0 && openRequestCount > 0 ? null : offers.length === 0 ? (
         <div className="rounded-xl border border-surface-200 bg-white p-8 text-center">
           <Clock className="w-8 h-8 text-surface-300 mx-auto mb-3" />
-          <p className="text-sm font-medium text-surface-700">No open offers right now</p>
+          <p className="text-sm font-medium text-surface-700">No open offers or requests right now</p>
           <p className="text-xs text-surface-500 mt-1">
             Turn on availability from your dashboard to receive instant requests near you.
           </p>

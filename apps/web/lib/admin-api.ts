@@ -249,9 +249,14 @@ export async function getReports(token: string | undefined): Promise<ReportsResp
 
 // ─── CSV helpers ────────────────────────────────────────────────────────────
 
-function escapeCsvCell(value: unknown): string {
+export function escapeCsvCell(value: unknown): string {
   if (value === null || value === undefined) return '';
-  const str = String(value);
+  let str = String(value);
+  // A cell opening with = + - @ (or tab/CR) runs as a formula in Excel/Sheets.
+  // Prefixing an apostrophe keeps the text and stops the formula. This also
+  // keeps "+91 98765 43210" a phone number rather than a sum that Excel
+  // rewrites as 9.88E+11 (tester finding, Oct 2026).
+  if (/^[=+\-@\t\r]/.test(str) && !/^-\d+(\.\d+)?$/.test(str)) str = `'${str}`;
   if (/[",\n\r]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -272,7 +277,8 @@ export function rowsToCsv(rows: Array<Record<string, unknown>>, columns?: string
 
 export function downloadCsv(filename: string, csv: string): void {
   if (typeof window === 'undefined') return;
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  // BOM so Excel reads UTF-8 (Hindi names, ₹) instead of mojibake.
+  const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

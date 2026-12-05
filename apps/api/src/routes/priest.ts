@@ -11,6 +11,7 @@ import { prisma } from '../lib/prisma.js';
 import { listPendingForPriest, respondToInvite } from '../services/temple-priest-invite.service.js';
 import { inspectOwnVideoUrl, inspectProofObject, presignProofUpload, r2 } from '../lib/r2.js';
 import { proofKeyBookingId } from '../lib/booking-proof.js';
+import { PROOF_REUSED_MESSAGE, ProofReusedError, assertProofFileNotReused, recordProofFingerprint } from '../lib/proof-reuse.js';
 import { videoMaxBytes, videoMaxMb, videoTooLargeMessage } from '../lib/upload-limits.js';
 import { isDemoMode } from '../lib/supabase.js';
 import { httpUrlSchema } from '../lib/http-url.js';
@@ -836,6 +837,7 @@ export async function priestRoutes(server: FastifyInstance) {
         });
       }
       let videoUrl: string;
+      let proofFile: { etag: string | null; bytes: number } | null = null;
       if (parsed.data.videoKey) {
         const key = parsed.data.videoKey;
         // The key must be one this booking's signed-url route minted.
@@ -858,6 +860,7 @@ export async function priestRoutes(server: FastifyInstance) {
           });
         }
         videoUrl = key;
+        proofFile = { etag: found.etag ?? null, bytes: found.bytes };
       } else {
         videoUrl = parsed.data.videoUrl!;
       }
@@ -878,9 +881,14 @@ export async function priestRoutes(server: FastifyInstance) {
       }
 
       const priestId = await getPriestId(request.currentUser!.id);
+      if (proofFile) await assertProofFileNotReused(id, proofFile.etag, proofFile.bytes);
       const result = await priestService.uploadVideoProof(id, priestId, videoUrl);
+      if (proofFile) await recordProofFingerprint(id, proofFile.etag, proofFile.bytes);
       return { message: 'Video proof uploaded successfully.', booking: result };
     } catch (err: any) {
+      if (err instanceof ProofReusedError) {
+        return reply.code(409).send({ error: PROOF_REUSED_MESSAGE, code: err.code });
+      }
       request.log?.error({ err }, 'priest route failed');
       reply.code(400).send({ error: safeErrorMessage(err) });
     }

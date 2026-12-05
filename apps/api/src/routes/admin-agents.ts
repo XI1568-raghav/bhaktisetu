@@ -28,7 +28,8 @@ const REPORT_DIR = resolveReportDir();
 function safeList() {
   if (!existsSync(REPORT_DIR)) return [];
   return readdirSync(REPORT_DIR)
-    .filter((f) => f.endsWith('.md') && !f.startsWith('_'))
+    // Only dated agent reports; README.md / SCHEMA.md are docs, not runs.
+    .filter((f) => /^\d{4}-\d{2}-\d{2}-.+\.md$/.test(f))
     .map((f) => {
       const stat = statSync(join(REPORT_DIR, f));
       // Filename: YYYY-MM-DD-<agent>[-suffix].md

@@ -90,6 +90,7 @@ import {
  validateDeliveryAddress,
 } from '../../../lib/delivery-address';
 import { buttonClass } from '../../../components/ui/button-recipe';
+import { whatsappNumberError } from '../../../lib/booking-contact';
 import { H1 } from '../../../components/ui/heading-recipe';
 import { placeLabel } from '../../../lib/place-label';
 
@@ -168,7 +169,10 @@ const NAKSHATRAS = [
 // apps/api/src/services/booking.service.ts so drift fails CI instead of
 // mischarging a devotee.
 
-const STEP_LABELS = ['Temple & Date', 'Devotee Details', 'Review & Prasad', 'Payment'];
+// Sri Mandir review (2026-12): prasad Yes/No and the WhatsApp number moved into
+// Devotee Details, and Review now carries the Pay button, so the old separate
+// Payment step is gone (four screens to three).
+const STEP_LABELS = ['Temple & Date', 'Devotee Details', 'Review & Pay'];
 
 // ─── Fallback puja data ─────────────────────────────────────────
 
@@ -520,6 +524,11 @@ function PujaBookingInner() {
  ]);
  const [sankalp, setSankalp] = useState('');
  const [specialInstructions, setSpecialInstructions] = useState('');
+ const [whatsapp, setWhatsapp] = useState('');
+ // Prefill from the signed-in phone (phone-OTP devotees); never overwrite a typed value.
+ useEffect(() => {
+ if (user?.phone) setWhatsapp((cur) => cur || user.phone || '');
+ }, [user?.phone]);
 
  // AI Sankalp Generator
  const [aiSankalpLoading, setAiSankalpLoading] = useState(false);
@@ -534,6 +543,8 @@ function PujaBookingInner() {
 
  // Step 3
  const [wantsPrasad, setWantsPrasad] = useState(false);
+ // A Yes/No choice chip shows its selected state with the brand fill.
+ const selectedPrasadChoice = wantsPrasad;
  // Prasad is delivered within India only: the country is fixed to India.
  const [address, setAddress] = useState(emptyDeliveryAddress);
  const addrHints = deliveryFieldHints();
@@ -662,6 +673,8 @@ function PujaBookingInner() {
  const qaPricing = useQaPricing();
  const PLATFORM_FEE_INR = platformFeeInr(qaPricing);
  const PRASAD_DELIVERY_FEE_INR = prasadFeeInr(qaPricing);
+ // A zero fee (QA ₹1 pricing) printed "₹0"; say Free instead.
+ const prasadFeeText = PRASAD_DELIVERY_FEE_INR > 0 ? `₹${formatInr(PRASAD_DELIVERY_FEE_INR)}` : 'Free';
 
  // What the devotee is charged for the puja itself, in INR: the domestic price,
  // or the NRI price (x2.5) when the USD view is on. Flat fees are added on top.
@@ -800,7 +813,8 @@ function PujaBookingInner() {
  setWantsPrasad(d.wantsPrasad);
  setAddress(prasadAddressForApi(d.address));
  setAgreedTerms(d.agreedTerms);
- setCurrentStep(d.currentStep);
+ // A draft parked under the old four-step wizard may say step 3 (Payment).
+ setCurrentStep(Math.min(d.currentStep, STEP_LABELS.length - 1));
  }, [slug, idBase]);
 
  // Then keep the parked copy current. Gated on the replay having run, or the
@@ -836,27 +850,29 @@ function PujaBookingInner() {
  devotees.forEach((d, i) => {
  if (!d.name.trim()) errs[`devotee_${i}_name`] = 'Name is required';
  });
- }
-
- if (step === 2) {
- if (!agreedTerms) errs.terms = 'Please agree to the terms & conditions';
+ const waError = whatsappNumberError(whatsapp);
+ if (waError) errs.whatsapp = waError;
  if (wantsPrasad) {
  // CM-06: country-aware, and identical to the API's Zod schema.
  Object.assign(errs, validateDeliveryAddress(address));
  }
  }
 
+ if (step === 2) {
+ if (!agreedTerms) errs.terms = 'Please agree to the terms & conditions';
+ }
+
  setErrors(errs);
  return Object.keys(errs).length === 0;
  },
- [selectedTempleId, selectedDate, selectedSlot, devotees, agreedTerms, wantsPrasad, address],
+ [selectedTempleId, selectedDate, selectedSlot, devotees, whatsapp, agreedTerms, wantsPrasad, address],
  );
 
  // ─── Navigation ─────────────────────────────────────────────
 
  const goNext = useCallback(() => {
  if (validateStep(currentStep)) {
- setCurrentStep((prev) => Math.min(prev + 1, 3));
+ setCurrentStep((prev) => Math.min(prev + 1, STEP_LABELS.length - 1));
  window.scrollTo({ top: 0, behavior: 'smooth' });
  }
  }, [currentStep, validateStep]);
@@ -953,6 +969,7 @@ function PujaBookingInner() {
  })),
  sankalp: sankalp || undefined,
  specialInstructions: specialInstructions || undefined,
+ contactWhatsapp: whatsapp.trim() || undefined,
  prasadDelivery: wantsPrasad,
  deliveryAddress: wantsPrasad ? prasadAddressForApi(address) : undefined,
  nriPricing: isNriPricing,
@@ -1431,6 +1448,15 @@ function PujaBookingInner() {
  {selectedSlotText}
  </span>
  </div>
+ {/* Payment QA (2026-11): a booking made "with prasad" showed no sign of it here. */}
+ <div className="flex justify-between gap-4 text-sm">
+ <span className="text-surface-500">Prasad box</span>
+ <span className="text-right font-medium text-surface-700">
+ {wantsPrasad
+ ? `Yes, to ${[address.city, address.pincode].filter(Boolean).join(' ') || 'your address'}`
+ : 'No'}
+ </span>
+ </div>
  <div className="flex justify-between text-sm">
  <span className="text-surface-500">Amount Paid</span>
  <span className="font-bold text-tulsi-green">
@@ -1444,30 +1470,31 @@ function PujaBookingInner() {
  <div className="flex items-start gap-3">
  <Video className="mt-0.5 h-5 w-5 shrink-0 text-saffron-600" />
  <p className="text-sm text-surface-600">
- You will receive <strong>video proof</strong> after the puja is performed. A
- notification will be sent to your registered phone number.
+ Your <strong>puja video</strong> will appear in <strong>My Bookings</strong> after the puja is performed, and we email you when it is ready.{wantsPrasad ? ' Your prasad tracking ID shows on the booking page once it is recorded.' : ''}
  </p>
  </div>
  </div>
 
- <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+ {/* Payment QA (2026-11): the two hand-styled buttons wrapped onto two lines
+     beside "View Booking"; all three now share the recipe and width. */}
+ <div className="grid gap-3 sm:grid-cols-3">
  <Link
  href="/bookings"
- className={buttonClass('primary', 'lg')}
+ className={buttonClass('primary', 'md', 'w-full')}
  >
  View Booking
  <ExternalLink className="h-4 w-4" />
  </Link>
  <Link
  href="/pujas"
- className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-saffron-200 px-6 py-3 font-semibold text-saffron-600 hover:bg-saffron-50"
+ className={buttonClass('secondary', 'md', 'w-full')}
  >
  <Flame className="h-4 w-4" />
  Book Another Puja
  </Link>
  <Link
  href="/"
- className="inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 font-semibold text-surface-600 hover:bg-surface-100"
+ className={buttonClass('ghost', 'md', 'w-full')}
  >
  <Home className="h-4 w-4" />
  Go Home
@@ -1749,7 +1776,7 @@ function PujaBookingInner() {
  <p className="mt-3 text-xs leading-relaxed text-surface-500">
  Prasad delivered to your home is optional and adds ₹
  {formatInr(PRASAD_DELIVERY_FEE_INR)} — {isNriPricing ? usdPriceLine(totalWithPrasad) : `₹${formatInr(totalWithPrasad)}`} in total.
- {PRASAD_INDIA_ONLY_LINE} You choose at Review &amp; Prasad. Nothing else is added at checkout.
+ {PRASAD_INDIA_ONLY_LINE} You choose at Devotee Details. Nothing else is added at checkout.
  </p>
  </div>
  )}
@@ -2151,90 +2178,57 @@ function PujaBookingInner() {
  </div>
  </div>
 
- {/* Special Instructions */}
+ {/* WhatsApp number (Sri Mandir review 2026-12) */}
  <div className="rounded-xl border border-surface-100 bg-white p-6">
- <h2 className="mb-4 text-lg font-bold text-surface-800">Special Instructions</h2>
- <textarea
- value={specialInstructions}
- onChange={(e) => setSpecialInstructions(e.target.value)}
- rows={2}
- placeholder="Any special requests or instructions for the priest (optional)"
- className="w-full rounded-xl border border-surface-200 px-4 py-3 text-sm text-surface-700 placeholder:text-surface-400 focus:border-saffron-400 focus:outline-none focus:ring-2 focus:ring-saffron-200"
- />
- </div>
-
- {/* Navigation */}
- <div className="flex justify-between">
- <button
- onClick={goBack}
- className="inline-flex items-center gap-2 rounded-xl border-2 border-surface-200 px-6 py-3 font-semibold text-surface-600 hover:bg-surface-50"
- >
- <ChevronLeft className="h-4 w-4" />
- Back
- </button>
- <button
- onClick={goNext}
- className={buttonClass('primary', 'lg')}
- >
- Continue
- <ChevronRight className="h-4 w-4" />
- </button>
- </div>
- </div>
- )}
-
- {/* ─── STEP 3: Review & Prasad ─────────────────────── */}
- {currentStep === 2 && (
- <div className="space-y-6">
- {/* Order Summary */}
- <div className="rounded-xl border border-surface-100 bg-white p-6">
- <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-surface-800">
- <CheckCircle2 className="h-5 w-5 text-saffron-500" />
- Order Summary
- </h2>
- <div className="space-y-3">
- <SummaryRow label="Puja" value={puja.name} />
- <SummaryRow label="Temple" value={selectedTemple?.templeName || '-'} />
- <SummaryRow
- label="Location"
- value={
- selectedTemple
- ? placeLabel(selectedTemple.templeCity, selectedTemple.templeState) || '-'
- : '-'
- }
- />
- <SummaryRow label="Date" value={formatDate(selectedDate)} />
- <SummaryRow
- label="Time"
- value={selectedSlotText}
- />
- <SummaryRow
- label="Devotees"
- value={devotees
- .map((d) => d.name)
- .filter(Boolean)
- .join(', ')}
- />
- {sankalp && <SummaryRow label="Sankalp" value={sankalp} />}
- </div>
- </div>
-
- {/* Prasad Delivery */}
- <div className="rounded-xl border border-surface-100 bg-white p-6">
- <div className="mb-4 flex items-center justify-between">
- <h2 className="flex items-center gap-2 text-lg font-bold text-surface-800">
- <Gift className="h-5 w-5 text-saffron-500" />
- Prasad Delivery
- </h2>
- <label className="relative inline-flex cursor-pointer items-center">
- <input
- type="checkbox"
- checked={wantsPrasad}
- onChange={(e) => setWantsPrasad(e.target.checked)}
- className="peer sr-only"
- />
- <div className="h-6 w-11 rounded-full bg-surface-200 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-all after:content-[''] peer-checked:bg-saffron-600 peer-checked:after:translate-x-full peer-focus:ring-2 peer-focus:ring-saffron-200" />
+ <label htmlFor="booking-whatsapp" className="mb-1 block text-lg font-bold text-surface-800">
+ Your WhatsApp number <span className="text-red-400">*</span>
  </label>
+ <input
+ id="booking-whatsapp"
+ type="tel"
+ inputMode="tel"
+ autoComplete="tel"
+ value={whatsapp}
+ onChange={(e) => setWhatsapp(e.target.value)}
+ placeholder="+91 98765 43210"
+ aria-invalid={!!errors.whatsapp}
+ aria-describedby="booking-whatsapp-help"
+ className={`mt-2 w-full rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-saffron-200 ${
+ errors.whatsapp ? 'border-red-300 bg-red-50' : 'border-surface-200'
+ }`}
+ />
+ {errors.whatsapp && <p className="mt-1 text-xs text-red-500">{errors.whatsapp}</p>}
+ <p id="booking-whatsapp-help" className="mt-2 text-sm text-surface-600">
+ <strong>Where your puja video arrives:</strong> in <strong>My Bookings</strong> on Darshya, and we email you when it is ready. Your pandit and our team use this WhatsApp number if they need to reach you about this puja.
+ </p>
+ </div>
+
+ {/* Prasad Delivery (moved here from Review, Sri Mandir review 2026-12) */}
+ <div className="rounded-xl border border-surface-100 bg-white p-6">
+ <h2 className="mb-1 flex items-center gap-2 text-lg font-bold text-surface-800">
+ <Gift className="h-5 w-5 text-saffron-500" />
+ Would you like a prasad box?
+ </h2>
+ <div role="radiogroup" aria-label="Prasad box" className="mb-3 mt-3 flex gap-2">
+ {[
+ { v: true, label: PRASAD_DELIVERY_FEE_INR > 0 ? `Yes (+${prasadFeeText})` : 'Yes (free)' },
+ { v: false, label: 'No' },
+ ].map((o) => (
+ <button
+ key={String(o.v)}
+ type="button"
+ role="radio"
+ aria-checked={wantsPrasad === o.v}
+ onClick={() => setWantsPrasad(o.v)}
+ className={`rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
+ selectedPrasadChoice === o.v
+ ? 'border-saffron-600 bg-saffron-600 text-white'
+ : 'border-surface-200 bg-white text-surface-700 hover:border-saffron-300'
+ }`}
+ >
+ {o.label}
+ </button>
+ ))}
  </div>
  <p className="-mt-2 mb-4 text-xs text-surface-500">{PRASAD_INDIA_ONLY_LINE}</p>
 
@@ -2243,7 +2237,7 @@ function PujaBookingInner() {
  <p className="mb-4 text-sm text-surface-500">
  Prasad will be sent to this address. No delivery date is promised; your booking page shows a tracking ID once one is recorded.
  <span className="ml-1 font-semibold text-saffron-600">
- +₹{formatInr(PRASAD_DELIVERY_FEE_INR)}
+ {PRASAD_DELIVERY_FEE_INR > 0 ? `+${prasadFeeText}` : prasadFeeText}
  </span>
  </p>
 
@@ -2375,9 +2369,86 @@ function PujaBookingInner() {
  </div>
  ) : (
  <p className="text-sm text-surface-500">
- Toggle the switch to add prasad delivery to your order (+₹{formatInr(PRASAD_DELIVERY_FEE_INR)}).
+ No prasad box. You can still watch the puja video in My Bookings.
  </p>
  )}
+ </div>
+
+ {/* Special Instructions */}
+ <div className="rounded-xl border border-surface-100 bg-white p-6">
+ <h2 className="mb-4 text-lg font-bold text-surface-800">Special Instructions</h2>
+ <textarea
+ value={specialInstructions}
+ onChange={(e) => setSpecialInstructions(e.target.value)}
+ rows={2}
+ placeholder="Any special requests or instructions for the priest (optional)"
+ className="w-full rounded-xl border border-surface-200 px-4 py-3 text-sm text-surface-700 placeholder:text-surface-400 focus:border-saffron-400 focus:outline-none focus:ring-2 focus:ring-saffron-200"
+ />
+ </div>
+
+ {/* Navigation */}
+ <div className="flex justify-between">
+ <button
+ onClick={goBack}
+ className="inline-flex items-center gap-2 rounded-xl border-2 border-surface-200 px-6 py-3 font-semibold text-surface-600 hover:bg-surface-50"
+ >
+ <ChevronLeft className="h-4 w-4" />
+ Back
+ </button>
+ <button
+ onClick={goNext}
+ className={buttonClass('primary', 'lg')}
+ >
+ Continue
+ <ChevronRight className="h-4 w-4" />
+ </button>
+ </div>
+ </div>
+ )}
+
+ {/* ─── STEP 3: Review & Pay ─────────────────────────── */}
+ {currentStep === 2 && (
+ <div className="space-y-6">
+ {/* Order Summary */}
+ <div className="rounded-xl border border-surface-100 bg-white p-6">
+ <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-surface-800">
+ <CheckCircle2 className="h-5 w-5 text-saffron-500" />
+ Order Summary
+ </h2>
+ <div className="space-y-3">
+ <SummaryRow label="Puja" value={puja.name} />
+ <SummaryRow label="Temple" value={selectedTemple?.templeName || '-'} />
+ <SummaryRow
+ label="Location"
+ value={
+ selectedTemple
+ ? placeLabel(selectedTemple.templeCity, selectedTemple.templeState) || '-'
+ : '-'
+ }
+ />
+ <SummaryRow label="Date" value={formatDate(selectedDate)} />
+ <SummaryRow
+ label="Time"
+ value={selectedSlotText}
+ />
+ <SummaryRow
+ label="Devotees"
+ value={devotees
+ .map((d) => d.name)
+ .filter(Boolean)
+ .join(', ')}
+ />
+ {sankalp && <SummaryRow label="Sankalp" value={sankalp} />}
+ <SummaryRow label="WhatsApp" value={whatsapp.trim() || '-'} />
+ <SummaryRow
+ label="Prasad box"
+ value={
+ wantsPrasad
+ ? `Yes, to ${[address.city, address.pincode].filter(Boolean).join(' ') || 'your address'}`
+ : 'No'
+ }
+ />
+ </div>
  </div>
 
  {/* Price Breakdown */}
@@ -2404,7 +2475,7 @@ function PujaBookingInner() {
  <div className="flex justify-between text-sm">
  <span className="text-surface-600">Prasad Delivery</span>
  <span className="font-medium text-surface-700">
- ₹{formatInr(PRASAD_DELIVERY_FEE_INR)}
+ {prasadFeeText}
  </span>
  </div>
  )}
@@ -2450,87 +2521,8 @@ function PujaBookingInner() {
  )}
  </div>
 
- {/* Navigation */}
- <div className="flex justify-between">
- <button
- onClick={goBack}
- className="inline-flex items-center gap-2 rounded-xl border-2 border-surface-200 px-6 py-3 font-semibold text-surface-600 hover:bg-surface-50"
- >
- <ChevronLeft className="h-4 w-4" />
- Back
- </button>
- <button
- onClick={goNext}
- className={buttonClass('primary', 'lg')}
- >
- Proceed to Payment
- <CreditCard className="h-4 w-4" />
- </button>
- </div>
- </div>
- )}
-
- {/* ─── STEP 4: Payment ─────────────────────────────── */}
- {currentStep === 3 && (
- <div className="space-y-6">
- {/* Final Summary */}
+ {/* Pay (the old separate Payment step, merged into Review) */}
  <div className="rounded-xl border border-saffron-200 bg-gradient-to-br from-saffron-50 to-amber-50 p-6">
- <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-surface-800">
- <CreditCard className="h-5 w-5 text-saffron-500" />
- Complete Your Payment
- </h2>
- <div className="mb-6 grid gap-3 sm:grid-cols-2">
- <div className="rounded-lg bg-white/80 p-3">
- <p className="text-xs text-surface-500">Puja</p>
- <p className="font-semibold text-surface-700">{puja.name}</p>
- </div>
- <div className="rounded-lg bg-white/80 p-3">
- <p className="text-xs text-surface-500">Temple</p>
- <p className="font-semibold text-surface-700">{selectedTemple?.templeName}</p>
- </div>
- <div className="rounded-lg bg-white/80 p-3">
- <p className="text-xs text-surface-500">Date & Time</p>
- <p className="font-semibold text-surface-700">
- {formatDate(selectedDate)}
- <br />
- {selectedSlotText}
- </p>
- </div>
- <div className="rounded-lg bg-white/80 p-3">
- <p className="text-xs text-surface-500">Devotees</p>
- <p className="font-semibold text-surface-700">
- {devotees.map((d) => d.name).join(', ')}
- </p>
- </div>
- </div>
-
- <div className="mb-6 rounded-xl bg-white p-4">
- <div className="space-y-2">
- <div className="flex justify-between text-sm">
- <span className="text-surface-600">{isNriPricing ? 'Puja Fee (NRI price)' : 'Puja Fee'}</span>
- <span className="text-surface-700">₹{chargedPujaPrice.toLocaleString('en-IN')}</span>
- </div>
- <div className="flex justify-between text-sm">
- <span className="text-surface-600">Platform Fee</span>
- <span className="text-surface-700">₹{formatInr(PLATFORM_FEE_INR)}</span>
- </div>
- {wantsPrasad && (
- <div className="flex justify-between text-sm">
- <span className="text-surface-600">Prasad Delivery</span>
- <span className="text-surface-700">₹{formatInr(PRASAD_DELIVERY_FEE_INR)}</span>
- </div>
- )}
- <div className="border-t border-surface-100 pt-2">
- <div className="flex justify-between">
- <span className="font-bold text-surface-800">Total Amount</span>
- <span className="text-2xl font-bold text-saffron-600">
- {totalLabel}
- </span>
- </div>
- </div>
- </div>
- </div>
-
  {paymentError && (
  <div className="mb-4 flex items-start gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">
  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -2548,6 +2540,10 @@ function PujaBookingInner() {
  </div>
  </div>
  )}
+
+ <p className="mb-4 text-sm text-surface-700">
+ <span className="font-semibold">{puja.name}</span> · {formatDate(selectedDate)}, {selectedSlotText}
+ </p>
 
  {/* Trust indicators */}
  <div className="mb-6 flex flex-wrap items-center gap-3">
@@ -2571,7 +2567,9 @@ function PujaBookingInner() {
 
  <div className="flex flex-col gap-3 sm:flex-row">
  <button
- onClick={handlePayment}
+ onClick={() => {
+ if (validateStep(2)) void handlePayment();
+ }}
  disabled={paymentLoading || bookingSuccess}
  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-saffron-600 py-3.5 font-bold text-white shadow-lg transition-all hover:bg-saffron-700 disabled:cursor-not-allowed disabled:opacity-60"
  >
@@ -2605,7 +2603,6 @@ function PujaBookingInner() {
  )}
  </div>
 
- {/* Back button */}
  <div className="flex justify-start">
  <button
  onClick={goBack}
@@ -2613,11 +2610,12 @@ function PujaBookingInner() {
  className="inline-flex items-center gap-2 rounded-xl border-2 border-surface-200 px-6 py-3 font-semibold text-surface-600 hover:bg-surface-50 disabled:opacity-50"
  >
  <ChevronLeft className="h-4 w-4" />
- Back to Review
+ Back
  </button>
  </div>
  </div>
  )}
+
  </div>
  </div>
  );

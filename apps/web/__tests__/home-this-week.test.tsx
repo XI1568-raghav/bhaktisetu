@@ -94,7 +94,7 @@ describe('ThisWeek — the degraded branch (production is in it today)', () => {
       catalogueSlugs: new Set<string>(),
     });
 
-    expect(html, 'the section vanished instead of degrading').toContain('This week');
+    expect(html, 'the section vanished instead of degrading').toContain('Upcoming pujas');
     expect(
       html,
       'an unreachable API produced a /pujas/<slug> link, which would 404',

@@ -1,5 +1,6 @@
 'use client';
 
+import { formatInrExact } from '../../../lib/format-money';
 import { useState, useEffect, useCallback } from 'react';
 import {
  ShoppingCart,
@@ -97,11 +98,7 @@ function isReverseTransition(from: OrderStatus, to: OrderStatus): boolean {
 }
 
 function formatCurrency(amount: number): string {
- return new Intl.NumberFormat('en-IN', {
-   style: 'currency',
-   currency: 'INR',
-   maximumFractionDigits: 0,
- }).format(amount);
+ return formatInrExact(amount);
 }
 
 function formatDateTime(dateStr: string): string {

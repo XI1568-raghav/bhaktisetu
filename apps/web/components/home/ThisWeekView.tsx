@@ -97,7 +97,7 @@ export function buildThisWeekCards(now: Date, catalogue: ReadonlySet<string>): T
 
 export function ThisWeekView({ cards }: { cards: ThisWeekCard[] }) {
   return (
-    <section id="coming-up" aria-label="This week" className="py-7 md:py-10" style={{ background: 'var(--color-bg)' }}>
+    <section id="coming-up" aria-label="Upcoming pujas" className="py-7 md:py-10" style={{ background: 'var(--color-bg)' }}>
       <div className="container-wide">
         <div className="flex items-baseline justify-between gap-4 mb-1.5">
           <h2
@@ -105,7 +105,7 @@ export function ThisWeekView({ cards }: { cards: ThisWeekCard[] }) {
             className="text-xl sm:text-2xl font-semibold tracking-tight"
             style={{ fontFamily: 'var(--font-display)', color: 'var(--color-text)' }}
           >
-            What is coming up
+            Upcoming pujas
           </h2>
           <Link
             href="/calendar"

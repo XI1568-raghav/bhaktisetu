@@ -92,7 +92,8 @@ function TempleBookingsContent() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search bookings"
-            placeholder="Search booking #, devotee, puja, pandit…"
+            placeholder="Search bookings…"
+            title="Search by booking number, devotee, puja or pandit"
             className="w-full pl-9 pr-3 py-2 text-sm border border-surface-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-saffron-200"
           />
         </div>

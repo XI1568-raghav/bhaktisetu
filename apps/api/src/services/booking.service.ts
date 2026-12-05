@@ -1,4 +1,5 @@
 import { Prisma, BookingStatus } from '@prisma/client';
+import { assertProofLinkNotReused } from '../lib/proof-reuse.js';
 import { prisma } from '../lib/prisma.js';
 import { platformRateOf } from '../lib/commission-math.js';
 import { mintProviderEarningForBooking } from './provider-earning-mint.js';
@@ -1738,6 +1739,8 @@ export class BookingService {
    * Only the assigned priest can upload.
    */
   async uploadVideoProof(bookingId: string, priestId: string, videoUrl: string) {
+    // One recording, one booking (lib/proof-reuse.ts).
+    await assertProofLinkNotReused(bookingId, videoUrl);
     const booking = await prisma.pujaBooking.findUnique({
       where: { id: bookingId },
       select: { id: true, status: true, priestId: true },

@@ -1,3 +1,4 @@
+import { ProofReusedError, assertProofLinkNotReused } from '../lib/proof-reuse.js';
 import { TOO_EARLY_TO_COMPLETE, pujaScheduledInstant, tooEarlyToCompleteMessage } from '../lib/completion-window.js';
 import { settleBounded } from '../lib/background.js';
 import { FastifyInstance } from 'fastify';
@@ -931,6 +932,22 @@ function zodErrorBody(error: z.ZodError): { error: string; details: z.ZodIssue[]
 // paymentService.createRazorpayOrder steps so the client makes ONE round-trip
 // to launch checkout. Body shape mirrors the web form rather than the legacy
 // POST /book schema.
+// A phone number as a devotee types it: optional +, digits, spaces, dashes.
+// 10 to 15 digits once the separators are removed.
+const contactWhatsappSchema = z
+  .string()
+  .trim()
+  .max(24)
+  .refine((v) => /^\+?[\d\s-]+$/.test(v) && v.replace(/\D/g, '').length >= 10 && v.replace(/\D/g, '').length <= 15, 'Enter a valid WhatsApp number');
+
+/** Prepend the devotee's WhatsApp number to the booking instructions. */
+export function withContactLine(special: string | undefined, whatsapp: string | undefined): string | undefined {
+  const rest = special?.trim() || '';
+  if (!whatsapp) return rest || undefined;
+  const line = `WhatsApp for updates: ${whatsapp.replace(/\s+/g, ' ').trim()}`;
+  return rest ? `${line}\n${rest}` : line;
+}
+
 const createOrderBodySchema = z
   .object({
     pujaSlug: z.string().min(1),
@@ -940,6 +957,11 @@ const createOrderBodySchema = z
     devotees: orderDevoteesSchema,
     sankalp: z.string().optional(),
     specialInstructions: z.string().optional(),
+    // Devotee's WhatsApp number for this puja (Sri Mandir review, 2026-12).
+    // PujaBooking has no contact column and User.phone is the verified sign-in
+    // number, so it travels on the booking's instructions where the pandit and
+    // ops already read them. See withContactLine.
+    contactWhatsapp: contactWhatsappSchema.optional(),
     prasadDelivery: z.boolean().optional().default(false),
     // NRI pricing (2026-10-05): true exactly when the wizard is showing the
     // dollar price. The charge is then puja x 2.5 (+ flat fees) in INR — see
@@ -1257,6 +1279,20 @@ export async function bookingRoutes(server: FastifyInstance) {
           return reply
             .status(proofGate.status)
             .send({ error: proofGate.error, message: proofGate.message });
+        }
+
+        // One recording, one booking (lib/proof-reuse.ts): a link already used
+        // as another booking's proof would release a second payout for it.
+        const suppliedProof = (body.data as Record<string, unknown> | undefined)?.videoProofUrl;
+        if (typeof suppliedProof === 'string') {
+          try {
+            await assertProofLinkNotReused(id, suppliedProof);
+          } catch (e) {
+            if (e instanceof ProofReusedError) {
+              return reply.status(409).send({ error: 'Conflict', code: e.code, message: e.message });
+            }
+            throw e;
+          }
         }
 
         // Completing releases the pandit's held earning, so only an admin may do
@@ -2162,7 +2198,7 @@ export async function bookingRoutes(server: FastifyInstance) {
           scheduledTimeSlot: body.scheduledTime,
           devoteeNames: body.devotees,
           sankalpDetails: body.sankalp,
-          specialInstructions: body.specialInstructions,
+          specialInstructions: withContactLine(body.specialInstructions, body.contactWhatsapp),
           prasadDeliveryRequested: body.prasadDelivery && !!prasadAddressId,
           prasadDeliveryAddressId: prasadAddressId,
           nriPricing: body.nriPricing,

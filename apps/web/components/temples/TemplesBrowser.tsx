@@ -50,6 +50,8 @@ export interface TempleCardData {
  isShaktiPeetha: boolean;
  isDivyaDesam: boolean;
  popularity: number;
+ /** Position in FEATURED_TEMPLE_SLUGS; featured temples lead the default sort. */
+ featuredRank?: number;
  hasRichDetail: boolean;
  imageUrl: string | null;
 }
@@ -200,7 +202,10 @@ export function TemplesBrowser({
  } else if (sort === 'state') {
  list.sort((a, b) => a.state.localeCompare(b.state) || a.name.localeCompare(b.name));
  } else {
- list.sort((a, b) => b.popularity - a.popularity);
+ // Featured temples (owner-pinned Kashi temples) lead the default order;
+ // the explicit A-Z and State sorts still sort everything.
+ const rank = (t: TempleCardData) => t.featuredRank ?? Number.POSITIVE_INFINITY;
+ list.sort((a, b) => rank(a) - rank(b) || b.popularity - a.popularity);
  }
  return list;
  }, [temples, debouncedSearch, deityType, state, liveOnly, sort]);

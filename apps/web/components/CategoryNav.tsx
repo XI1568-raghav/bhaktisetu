@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import { CATEGORY_TREE, type CategoryKey } from '../lib/category-tree';
 import { CategoryMegaMenu } from './CategoryMegaMenu';
 
@@ -42,7 +43,39 @@ const PANEL_ITEM_SELECTOR = 'a[href], button:not([disabled])';
  *
  * Mobile gets MobileNavV2 instead — render this only inside an `md:` block.
  */
+/** Every internal href inside one category panel (items, groups, sub-groups). */
+function hrefsOf(node: unknown, out: string[] = []): string[] {
+  if (Array.isArray(node)) node.forEach((n) => hrefsOf(n, out));
+  else if (node && typeof node === 'object') {
+    for (const [k, v] of Object.entries(node)) {
+      if ((k === 'href' || k === 'hubHref') && typeof v === 'string' && v.startsWith('/')) out.push(v.split(/[?#]/)[0]!);
+      else hrefsOf(v, out);
+    }
+  }
+  return out;
+}
+
+/**
+ * The category whose panel links to the current page. Website review (Dec
+ * 2026): the top menu gave no sign of where the devotee was. Longest matching
+ * link wins, so /pujas/marriage does not also light up a bare "/" entry.
+ */
+export function activeCategoryKey(pathname: string | null | undefined): CategoryKey | null {
+  if (!pathname || pathname === '/') return null;
+  let best: { key: CategoryKey; len: number } | null = null;
+  for (const c of CATEGORY_TREE) {
+    for (const h of hrefsOf(c)) {
+      if (h === '/') continue;
+      if ((pathname === h || pathname.startsWith(`${h}/`)) && (!best || h.length > best.len)) {
+        best = { key: c.key, len: h.length };
+      }
+    }
+  }
+  return best?.key ?? null;
+}
+
 export function CategoryNav() {
+  const activeKey = activeCategoryKey(usePathname());
   const [openKey, setOpenKey] = useState<CategoryKey | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -280,10 +313,13 @@ export function CategoryNav() {
               setOpenKey((prev) => (prev === category.key ? null : category.key));
             }}
             onKeyDown={(e) => onTriggerKeyDown(e, category.key)}
+            aria-current={activeKey === category.key ? 'page' : undefined}
             className={`flex items-center gap-1 px-3 py-1.5 text-sm font-semibold rounded-md transition-colors whitespace-nowrap ${
               isOpen
                 ? 'text-surface-900 bg-surface-100'
-                : 'text-surface-700 hover:text-surface-900 hover:bg-surface-100'
+                : activeKey === category.key
+                  ? 'text-saffron-700 bg-saffron-50 hover:bg-saffron-100'
+                  : 'text-surface-700 hover:text-surface-900 hover:bg-surface-100'
             }`}
           >
             {category.label}

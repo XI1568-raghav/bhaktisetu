@@ -196,12 +196,16 @@ function PriestProfilePageContent() {
  }
  }
 
- function getVerificationBadge(status: string) {
+ function getVerificationBadge(status: string, live = false) {
  switch (status) {
  case 'approved':
  return { label: 'Verified', icon: BadgeCheck, cls: 'bg-tulsi-green-light/30 text-tulsi-green' };
  case 'pending':
- return { label: 'Pending Verification', icon: Clock, cls: 'bg-amber-100 text-amber-700' };
+ // Profiles go live on submit (REQUIRE_PROVIDER_APPROVAL off), so a live
+ // pandit read "Pending Verification" and thought devotees could not book.
+ return live
+ ? { label: 'Live · ID check pending', icon: Clock, cls: 'bg-amber-100 text-amber-700' }
+ : { label: 'Pending Verification', icon: Clock, cls: 'bg-amber-100 text-amber-700' };
  case 'rejected':
  return { label: 'Verification Rejected', icon: XCircle, cls: 'bg-red-100 text-red-700' };
  default:
@@ -258,7 +262,7 @@ function PriestProfilePageContent() {
  );
  }
 
- const verificationBadge = getVerificationBadge(profile.verificationStatus);
+ const verificationBadge = getVerificationBadge(profile.verificationStatus, profile.status === 'active');
  const VerifIcon = verificationBadge.icon;
 
  // PJ-03: `commissionRate` is the PANDIT'S SHARE, not the platform's fee — the

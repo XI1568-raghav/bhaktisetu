@@ -26,13 +26,13 @@ import { HomeHeroCta } from '../components/HomeHeroCta';
 import IntentTrio from '../components/home/IntentTrio';
 import ContinueJourneyCard from '../components/home/ContinueJourneyCard';
 import ThisWeekLive from '../components/home/ThisWeekLive';
+import PopularPujas from '../components/home/PopularPujas';
 import ServiceLanes from '../components/home/ServiceLanes';
 import NriLane from '../components/home/NriLane';
 import EmailCapture from '../components/EmailCapture';
 import HowItWorks from '../components/home/HowItWorks';
 import HeroCopyVariant from '../components/home/HeroCopyVariant';
 import TempleClock from '../components/home/TempleClock';
-import SankalpThread from '../components/home/SankalpThread';
 import HomePanchangChip from '../components/home/HomePanchangChip';
 import HomeLocaleRedirect from '../components/home/HomeLocaleRedirect';
 
@@ -91,21 +91,8 @@ export default async function HomePage() {
    type="application/ld+json"
    dangerouslySetInnerHTML={{ __html: JSON.stringify(brandFaqJsonLd) }}
  />
- {/* HOME-SCROLL (2026-09-08): the kalava rail. Decorative + a jump nav; lg-only,
-     lives in the gutter a wide viewport already has spare. */}
- <SankalpThread
-   stops={[
-     { id: 'hero', label: 'Book a puja', at: 4 },
-     { id: 'begin', label: 'Choose where to begin', at: 16 },
-     { id: 'coming-up', label: 'What is coming up', at: 21 },
-     { id: 'how-it-works', label: 'How it works', at: 29 },
-     { id: 'lanes', label: 'Every way to be present', at: 47 },
-     { id: 'nri', label: 'Living abroad', at: 58 },
-     { id: 'darshan', label: 'Live darshan', at: 66 },
-     { id: 'offerings', label: 'Pujas and astrology', at: 76 },
-     { id: 'panchang', label: 'Daily panchang', at: 92 },
-   ]}
- />
+ {/* Website review (Dec 2026): the kalava side rail (components/home/SankalpThread)
+     is no longer mounted; reviewers found side chrome distracting from booking. */}
  <div data-scroll-progress className="fixed top-0 left-0 right-0 h-0.5 z-[60] origin-left scale-x-0" style={{ background: 'var(--color-primary)' }} />
  <div style={{ background: 'var(--color-bg)' }}>
 
@@ -272,6 +259,10 @@ export default async function HomePage() {
      the live catalogue; when nothing resolves the card offers the guide
      rather than a dead /pujas/<slug>. */}
  <ThisWeekLive />
+
+ {/* Website review (Dec 2026): pujas as cards straight after what is coming up,
+     ahead of how-it-works and the other service lanes. */}
+ <PopularPujas />
 
  {/* CM-13: the answer to "how do I know the puja actually happened?", placed
      where the buyer asks it rather than ten screens down. */}

@@ -1,3 +1,7 @@
+import { KASHI_TEMPLE_DETAILS } from './temple-details-kashi';
+
+export { FEATURED_TEMPLE_SLUGS } from './temple-details-kashi';
+
 /**
  * Rich temple detail data for comprehensive temple pages.
  * Keyed by temple slug. Fall back to basic API data for any slug not present here.
@@ -72,6 +76,9 @@ export interface TempleDetailRich {
 }
 
 export const TEMPLE_DETAILS: Record<string, TempleDetailRich> = {
+ // Kashi temples onboarded 2026-12 come first; FEATURED_TEMPLE_SLUGS pins them
+ // to the top of /temples (lib/temple-details-kashi.ts).
+ ...KASHI_TEMPLE_DETAILS,
  'kashi-vishwanath': {
  slug: 'kashi-vishwanath',
  name: 'Shri Kashi Vishwanath Temple',
