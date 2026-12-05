@@ -25,6 +25,7 @@ import { priestBreakdown } from '../../../../lib/priest-breakdown';
 import { API_BASE_URL } from '../../../../lib/api-config';
 import { isProofKey } from '../../../../lib/proof-video';
 import ProofLink from '../../../../components/provider/ProofLink';
+import ProofPreview from '../../../../components/provider/ProofPreview';
 import VideoProofUpload from '../../../../components/provider/VideoProofUpload';
 import { H1 } from '../../../../components/ui/heading-recipe';
 import { UserFacingError, userFacingMessage, serverErrorText } from '../../../../lib/friendly-error';
@@ -504,12 +505,9 @@ function PriestBookingDetailInner() {
  View uploaded video
  </ProofLink>
  )}
- <div className="bg-surface-100 rounded-xl aspect-video flex items-center justify-center">
- <div className="text-center">
- <Video className="w-10 h-10 text-surface-300 mx-auto mb-2" />
- <p className="text-xs text-surface-400">Video preview</p>
- </div>
- </div>
+ {booking.videoProofUrl ? (
+ <ProofPreview bookingId={booking.id} stored={booking.videoProofUrl} token={session?.accessToken} />
+ ) : null}
 
  {booking.status === 'video_uploaded' && (
  <>

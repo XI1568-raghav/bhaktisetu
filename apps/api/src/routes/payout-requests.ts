@@ -141,6 +141,34 @@ export async function payoutRequestRoutes(server: FastifyInstance) {
     // balance's upcomingInr.
     const held = await heldEarningKeys(userId);
 
+    // Name what each earning is for (payment QA: a wellness earning showed only
+    // an id). Best effort: a failed lookup leaves the row unlabelled.
+    const labels = new Map<string, string>();
+    try {
+      const enrolIds = rows.map((c) => c.wellnessEnrollmentId).filter((x): x is string => !!x);
+      if (enrolIds.length > 0) {
+        const enrols = await prisma.wellnessEnrollment.findMany({
+          where: { id: { in: enrolIds } },
+          select: { id: true, session: { select: { title: true } } },
+          take: enrolIds.length,
+        });
+        for (const e of enrols ?? []) if (e.session?.title) labels.set(e.id, e.session.title);
+      }
+      const bookingIds = rows
+        .filter((c) => !c.wellnessEnrollmentId && !c.storeOrderId && c.bookingId)
+        .map((c) => c.bookingId as string);
+      if (bookingIds.length > 0) {
+        const bks = await prisma.pujaBooking.findMany({
+          where: { id: { in: bookingIds } },
+          select: { id: true, bookingNumber: true },
+          take: bookingIds.length,
+        });
+        for (const b of bks ?? []) labels.set(b.id, b.bookingNumber);
+      }
+    } catch {
+      /* labels are optional */
+    }
+
     return reply.send({
       data: rows.map((c) => {
         // `amount` is authoritative — it is what getPayoutBalance pays out, so
@@ -157,6 +185,7 @@ export async function payoutRequestRoutes(server: FastifyInstance) {
           bookingId: c.bookingId,
           payoutRequestId: c.payoutRequestId,
           providerId: c.providerId,
+          itemName: labels.get(c.wellnessEnrollmentId ?? c.bookingId ?? '') ?? null,
           amount: c.amount.toString(),
           grossAmount: derivable ? commissionGross(c.amount, c.percentage).toString() : null,
           platformCut: derivable ? commissionPlatformCut(c.amount, c.percentage).toString() : null,

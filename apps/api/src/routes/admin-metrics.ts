@@ -256,6 +256,18 @@ export async function adminMetricsRoutes(server: FastifyInstance) {
       where: { status: { in: ['confirmed', 'priest_assigned', 'in_progress', 'completed'] } },
     }).catch(() => null);
 
+    // The temple's share (5% of the puja price) is paid out of the platform cut,
+    // so net revenue on puja bookings is the commission minus those payouts
+    // (payment QA, item 2). Best effort: the table is absent on a fresh DB.
+    const templeShare = await Promise.resolve(prisma
+      .$queryRaw<Array<{ total: unknown }>>`
+        SELECT COALESCE(SUM(tp.amount), 0) AS total
+          FROM temple_payouts tp JOIN puja_bookings b ON b.id = tp.booking_id
+         WHERE b.status::text IN ('confirmed','priest_assigned','in_progress','completed')`
+      )
+      .then((r) => decToPaise(Array.isArray(r) && r[0] ? (r[0].total as never) : null))
+      .catch(() => 0);
+
     const donationAgg = await prisma.donation.aggregate({
       _count: { _all: true },
       _sum: { amountInr: true },
@@ -268,7 +280,7 @@ export async function adminMetricsRoutes(server: FastifyInstance) {
         name: 'Puja bookings',
         count: bookingAgg?._count?._all ?? 0,
         gmvPaise: decToPaise(bookingAgg?._sum?.priceAmount ?? null),
-        netPaise: decToPaise(bookingAgg?._sum?.platformCommission ?? null),
+        netPaise: Math.max(0, decToPaise(bookingAgg?._sum?.platformCommission ?? null) - templeShare),
       },
       {
         name: 'Donations',

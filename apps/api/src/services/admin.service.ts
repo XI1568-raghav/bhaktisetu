@@ -430,6 +430,22 @@ export class AdminService {
         select: { userId: true, role: true },
       });
 
+      // Gurukul owners hold no dedicated role, so the list shows them only as
+      // devotees. Tag them (tester finding). Best effort, bounded by the page.
+      const gurukulOwners = new Set<string>();
+      try {
+        const owned = await Promise.resolve(
+          prisma.gurukul.findMany({
+            where: { ownerId: { in: userIds } },
+            select: { ownerId: true },
+            take: userIds.length * 5 || 1,
+          }),
+        );
+        for (const g of Array.isArray(owned) ? owned : []) if (g.ownerId) gurukulOwners.add(g.ownerId);
+      } catch {
+        /* the tag is optional */
+      }
+
       const roleMap = new Map<string, string[]>();
       for (const ra of roleAssignments) {
         const existing = roleMap.get(ra.userId) ?? [];
@@ -443,6 +459,7 @@ export class AdminService {
         email: u.email,
         phone: u.phone,
         roles: roleMap.get(u.id) ?? ['DEVOTEE'],
+        isGurukulOwner: gurukulOwners.has(u.id),
         subscriptionTier: u.subscriptionTier,
         // AO-01: the admin table's Status column had no field to read, so it
         // showed every account as active — including ones an operator had just

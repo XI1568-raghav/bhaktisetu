@@ -46,6 +46,7 @@ export interface Commission {
   providerName?: string | null;
   providerRole?: string | null;
   bookingNumber?: string | null;
+  /** Session title (wellness) or booking number (puja), when the API could name it. */
   itemName?: string | null;
   /** The PROVIDER's earning — see apps/api/src/lib/commission-math.ts. */
   amount: Money;

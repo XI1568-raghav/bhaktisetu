@@ -38,6 +38,7 @@ interface AdminUserRow {
  joinedDate: string;
  phone: string;
  blockedReason: string | null;
+ isGurukulOwner?: boolean;
 }
 
 const roleLabels: Record<string, string> = {
@@ -96,6 +97,7 @@ function mapUser(raw: AdminUserRecord, awaitingApproval: Set<string>): AdminUser
     joinedDate: raw.createdAt,
     phone: raw.phone ?? '',
     blockedReason: raw.blockedReason ?? null,
+    isGurukulOwner: raw.isGurukulOwner === true,
   };
 }
 
@@ -427,6 +429,9 @@ function AdminUsersPageContent() {
      <option key={value} value={value}>{label}</option>
    ))}
  </select>
+ {user.isGurukulOwner && (
+ <span className="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700">Gurukul owner</span>
+ )}
  </td>
  <td className="py-3 px-4">
  <span

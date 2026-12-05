@@ -897,10 +897,11 @@ export default async function DarshanDetailPage({
  <span className="text-xs text-surface-600">
  {temple.deity}
  </span>
+ {/* Derived from the temple's aarti timetable, not from a stream probe, so it must not claim LIVE. */}
  {temple.isLive && (
  <span className="inline-flex items-center gap-1 text-xs font-bold text-red-400">
  <span className="w-1.5 h-1.5 bg-red-400 rounded-full animate-pulse" />
- LIVE
+ Aarti time
  </span>
  )}
  </div>
