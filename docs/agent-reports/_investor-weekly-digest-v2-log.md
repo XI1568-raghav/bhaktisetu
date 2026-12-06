@@ -1,6 +1,8 @@
 # investor-weekly-digest-v2 log
 
 
+- 2026-12-06T12:25:16.134Z — ok=true mrr=200 gmv=200 users=1
+
 - 2026-11-29T12:24:11.465Z — ok=true mrr=200 gmv=200 users=1
 
 - 2026-11-22T11:50:50.888Z — ok=true mrr=200 gmv=200 users=1
