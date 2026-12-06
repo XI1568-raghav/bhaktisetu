@@ -421,6 +421,34 @@ export interface BookingFormState {
   devotees: DevoteeEntry[];
   sankalpDetails?: string;
   specialInstructions?: string;
+  /** Where the puja video and updates are sent. Required, like the web wizard. */
+  contactWhatsapp?: string;
+}
+
+/**
+ * Same rule as apps/web/lib/booking-contact.ts and the API's
+ * contactWhatsappSchema: optional +, digits, spaces and dashes; 10-15 digits.
+ */
+export function whatsappNumberError(raw: string | undefined): string | null {
+  const v = (raw ?? '').trim();
+  if (!v) return 'Please enter your WhatsApp number';
+  const digits = v.replace(/\D/g, '');
+  if (!/^\+?[\d\s-]+$/.test(v) || digits.length < 10 || digits.length > 15) {
+    return 'Enter a valid WhatsApp number, e.g. +91 98765 43210';
+  }
+  return null;
+}
+
+/**
+ * POST /bookings/book has no contact column, so the number rides on the
+ * instructions line the pandit and ops already read. Same text the web sends
+ * (apps/api withContactLine).
+ */
+export function withContactLine(special: string | undefined, whatsapp: string | undefined): string | undefined {
+  const rest = special?.trim() || '';
+  if (!whatsapp?.trim()) return rest || undefined;
+  const line = `WhatsApp for updates: ${whatsapp.replace(/\s+/g, ' ').trim()}`;
+  return rest ? `${line}\n${rest}` : line;
 }
 
 /**
@@ -472,6 +500,8 @@ export function buildCreateBookingBody(form: BookingFormState): CreateBookingBod
   if (!form.scheduledTimeSlot) {
     throw new BookingInputError('Choose a time slot.');
   }
+  const whatsappError = whatsappNumberError(form.contactWhatsapp);
+  if (whatsappError) throw new BookingInputError(whatsappError);
 
   const devotees = form.devotees
     .map((d) => ({
@@ -495,7 +525,7 @@ export function buildCreateBookingBody(form: BookingFormState): CreateBookingBod
     scheduledTimeSlot: form.scheduledTimeSlot,
     devoteeNames: devotees,
     sankalpDetails: form.sankalpDetails?.trim() || undefined,
-    specialInstructions: form.specialInstructions?.trim() || undefined,
+    specialInstructions: withContactLine(form.specialInstructions, form.contactWhatsapp),
     // Prasad delivery needs an address the app has no picker for yet. Sending
     // `true` without `prasadDeliveryAddressId` fails the route's
     // `requirePrasadDeliveryAddress` refinement, so it is honestly false.
