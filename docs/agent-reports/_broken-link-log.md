@@ -1,6 +1,8 @@
 # broken-link log
 
 
+- 2026-12-09T17:12:39.510Z — checked=200 broken=1 slow=2
+
 - 2026-12-08T14:48:17.051Z — checked=200 broken=0 slow=2
 
 - 2026-12-07T14:01:26.424Z — checked=200 broken=0 slow=10
