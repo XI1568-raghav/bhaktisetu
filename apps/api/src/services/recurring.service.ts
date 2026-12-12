@@ -16,6 +16,7 @@
 import { prisma } from '../lib/prisma.js';
 import { razorpay, isDemoPayment } from './payment.service.js';
 import { SQL_UTC_NOW } from '../lib/sql-time.js';
+import { sendEmail } from '../lib/email.js';
 
 export type RecurringPlanKind = 'gau_seva' | 'wellness_batch' | 'temple_seva' | 'custom';
 
@@ -216,6 +217,8 @@ export interface RecurringEventResult {
   handled: boolean;
   /** The status we wrote, when we wrote one. */
   status?: string;
+  /** subscription.charged only: true when this delivery added a new charge row. */
+  chargeRecorded?: boolean;
   /** Rows matched by razorpay_subscription_id. 0 = not one of ours. */
   updated?: number;
   reason?: string;
@@ -244,9 +247,77 @@ export const RECURRING_SUBSCRIPTION_EVENT_STATUS: Readonly<Record<string, string
   'subscription.expired': 'expired',
 };
 
+/**
+ * One row per Razorpay payment taken against a mandate. Keyed by the payment id,
+ * so a webhook Razorpay retries (or delivers to both endpoints) records the
+ * charge once. Before this, `subscription.charged` only flipped a status and the
+ * devotee had no record of what had actually been debited.
+ */
+let chargesEnsured = false;
+async function ensureChargesTable(): Promise<void> {
+  if (chargesEnsured) return;
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS recurring_charges (
+      razorpay_payment_id TEXT PRIMARY KEY,
+      razorpay_subscription_id TEXT NOT NULL,
+      user_id UUID,
+      amount_inr DECIMAL(10,2) NOT NULL,
+      charged_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await prisma.$executeRawUnsafe(
+    `CREATE INDEX IF NOT EXISTS recurring_charges_sub_idx ON recurring_charges (razorpay_subscription_id)`,
+  );
+  chargesEnsured = true;
+}
+
+export interface RazorpayPaymentEntity {
+  id?: string;
+  /** Paise, as Razorpay sends it. */
+  amount?: number;
+}
+
+async function recordCharge(subId: string, payment: RazorpayPaymentEntity | undefined): Promise<boolean> {
+  if (!payment?.id || !Number.isFinite(payment.amount) || (payment.amount ?? 0) <= 0) return false;
+  await ensureChargesTable();
+  const inserted = Number(
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO recurring_charges (razorpay_payment_id, razorpay_subscription_id, user_id, amount_inr, charged_at)
+       SELECT $1, $2, rs.user_id, $3::numeric, ${SQL_UTC_NOW}
+         FROM recurring_subscriptions rs WHERE rs.razorpay_subscription_id = $2
+       ON CONFLICT (razorpay_payment_id) DO NOTHING`,
+      payment.id,
+      subId,
+      (payment.amount as number) / 100,
+    ),
+  );
+  return inserted > 0;
+}
+
+/** Tell the devotee their mandate payment failed. Never throws. */
+async function notifyHalted(subId: string): Promise<void> {
+  try {
+    const rows = await prisma.$queryRawUnsafe<Array<{ email: string | null; plan_id: string }>>(
+      `SELECT u.email, rs.plan_id FROM recurring_subscriptions rs JOIN users u ON u.id = rs.user_id
+        WHERE rs.razorpay_subscription_id = $1 LIMIT 1`,
+      subId,
+    );
+    const row = rows?.[0];
+    if (!row?.email) return;
+    await sendEmail({
+      to: row.email,
+      subject: 'Darshya: your monthly seva payment did not go through',
+      html: '<p>We could not collect your monthly seva payment. Razorpay will retry it. If it keeps failing, please check your UPI or bank mandate, or set it up again at <a href="https://darshya.online/account/subscriptions">your subscriptions</a>.</p>',
+    });
+  } catch (err) {
+    console.error('[recurring.service] halted notice failed', err);
+  }
+}
+
 export async function handleSubscriptionEvent(
   event: string,
   entity: { id?: string; notes?: Record<string, string> } | undefined,
+  payment?: RazorpayPaymentEntity,
 ): Promise<RecurringEventResult> {
   const subId = entity?.id;
   if (!subId) return { handled: false, reason: 'no subscription id in payload' };
@@ -261,10 +332,19 @@ export async function handleSubscriptionEvent(
         subId,
       ),
     );
+    let chargeRecorded = false;
+    if (event === 'subscription.charged' && updated > 0) {
+      chargeRecorded = await recordCharge(subId, payment).catch((err) => {
+        console.error('[recurring.service] charge record failed', JSON.stringify({ subId }), err);
+        return false;
+      });
+    }
+    if (event === 'subscription.halted' && updated > 0) await notifyHalted(subId);
     return {
       handled: true,
       status,
       updated: Number.isFinite(updated) ? updated : 0,
+      ...(event === 'subscription.charged' ? { chargeRecorded } : {}),
     };
   } catch (err) {
     // Fail soft: the marketplace rail shares this delivery and must still run.
@@ -281,8 +361,17 @@ export async function handleSubscriptionEvent(
 export async function listMyRecurring(userId: string) {
   try {
     await ensureRecurringTable();
+    await ensureChargesTable();
     return await prisma.$queryRawUnsafe(
-      `SELECT id, plan_id, kind, amount_inr, interval, status, created_at FROM recurring_subscriptions WHERE user_id = $1::uuid ORDER BY created_at DESC LIMIT 100`,
+      `SELECT rs.id, rs.plan_id, rs.kind, rs.amount_inr, rs.interval, rs.status, rs.created_at,
+              COALESCE(c.charges, 0)::int AS charges_count,
+              COALESCE(c.total, 0) AS total_charged_inr,
+              c.last_at AS last_charged_at
+         FROM recurring_subscriptions rs
+         LEFT JOIN (SELECT razorpay_subscription_id, COUNT(*) AS charges, SUM(amount_inr) AS total, MAX(charged_at) AS last_at
+                      FROM recurring_charges GROUP BY razorpay_subscription_id) c
+                ON c.razorpay_subscription_id = rs.razorpay_subscription_id
+        WHERE rs.user_id = $1::uuid ORDER BY rs.created_at DESC LIMIT 100`,
       userId,
     );
   } catch {

@@ -129,6 +129,7 @@ export default function PujaBookScreen() {
   ]);
   const [sankalp, setSankalp] = useState('');
   const [instructions, setInstructions] = useState('');
+  const [whatsapp, setWhatsapp] = useState(user?.phone ?? '');
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -266,6 +267,7 @@ export default function PujaBookScreen() {
         devotees,
         sankalpDetails: sankalp,
         specialInstructions: instructions,
+        contactWhatsapp: whatsapp,
       });
     } catch (err) {
       setSubmitError(
@@ -657,6 +659,22 @@ export default function PujaBookScreen() {
             <Ionicons name="add" size={16} color={colors.saffron[600]} />
             <Text style={styles.addBtnText}>Add another name</Text>
           </TouchableOpacity>
+
+          {/* WhatsApp: where the puja video and updates go (Sri Mandir review). */}
+          <Text style={styles.step}>Your WhatsApp number</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="+91 98765 43210"
+            placeholderTextColor={colors.stone[400]}
+            value={whatsapp}
+            onChangeText={setWhatsapp}
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            accessibilityLabel="Your WhatsApp number"
+          />
+          <Text style={styles.feeLabel}>
+            Your puja video arrives in My Bookings, and we email you when it is ready. Your pandit and our team use this number if they need to reach you about this puja.
+          </Text>
 
           {/* 5 — optional detail */}
           <Text style={styles.step}>5. Anything else? (optional)</Text>
