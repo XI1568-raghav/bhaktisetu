@@ -1,6 +1,8 @@
 # rss-to-thread log
 
 
+- 2026-12-14T20:24:47.212Z — sources=15 tweets=7
+
 - 2026-12-07T14:40:50.824Z — sources=15 tweets=7
 
 - 2026-11-30T14:54:10.597Z — sources=15 tweets=7
