@@ -2234,7 +2234,7 @@ export class PaymentService {
         // shared `razorpay` dedupe namespace makes subscribing both urls safe.
         if (event.startsWith('subscription.')) {
           const subEntity = payload.payload?.subscription?.entity;
-          const mandate = await handleSubscriptionEvent(event, subEntity);
+          const mandate = await handleSubscriptionEvent(event, subEntity, payload.payload?.payment?.entity);
 
           // Dynamic import: keeps subscription.service out of this module's
           // static graph (payment.service is imported by half the domain) and

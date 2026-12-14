@@ -255,6 +255,7 @@ describe('PAR-15 buildCreateBookingBody', () => {
     scheduledDate: '2030-01-01',
     scheduledTimeSlot: '06:00',
     devotees: [{ name: 'Arjun Sharma', gotra: 'Kashyap' }],
+    contactWhatsapp: '+91 98765 43210',
   };
 
   it('sends `scheduledTimeSlot`, which is the name the route requires', () => {
@@ -292,6 +293,15 @@ describe('PAR-15 buildCreateBookingBody', () => {
     );
   });
 
+  it('requires a valid WhatsApp number and passes it to the pandit on the instructions line', () => {
+    expect(() => buildCreateBookingBody({ ...base, contactWhatsapp: '' })).toThrow(/WhatsApp/);
+    expect(() => buildCreateBookingBody({ ...base, contactWhatsapp: '12345' })).toThrow(/valid WhatsApp/);
+    expect(buildCreateBookingBody(base).specialInstructions).toBe('WhatsApp for updates: +91 98765 43210');
+    expect(buildCreateBookingBody({ ...base, specialInstructions: ' chant slowly ' }).specialInstructions).toBe(
+      'WhatsApp for updates: +91 98765 43210\nchant slowly',
+    );
+  });
+
   it('refuses a past date before the devotee fills in the rest', () => {
     expect(() => buildCreateBookingBody({ ...base, scheduledDate: '2020-01-01' })).toThrow(
       /has passed/,
@@ -305,8 +315,10 @@ describe('PAR-15 buildCreateBookingBody', () => {
   });
 
   it('omits empty optional text rather than sending empty strings', () => {
-    const body = buildCreateBookingBody({ ...base, specialInstructions: '   ' });
-    expect(body.specialInstructions).toBeUndefined();
+    const body = buildCreateBookingBody({ ...base, specialInstructions: '   ', sankalpDetails: '   ' });
+    expect(body.sankalpDetails).toBeUndefined();
+    // Only the WhatsApp line remains, never an empty string.
+    expect(body.specialInstructions).toBe('WhatsApp for updates: +91 98765 43210');
   });
 });
 
