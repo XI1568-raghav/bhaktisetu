@@ -1,6 +1,8 @@
 # temple-link-validator log
 
 
+- 2026-12-28T12:51:35.003Z — probed=31 broken=18 redirects=6 ok=7
+
 - 2026-12-21T11:33:24.727Z — probed=31 broken=15 redirects=6 ok=10
 
 - 2026-12-14T20:27:56.692Z — probed=31 broken=16 redirects=6 ok=9
