@@ -209,7 +209,11 @@ export async function subscriptionRoutes(server: FastifyInstance) {
         const mandateEntity = (
           payload as { payload?: { subscription?: { entity?: { id?: string } } } }
         ).payload?.subscription?.entity;
-        const mandate = await handleRecurringMandateEvent(event, mandateEntity);
+        const mandate = await handleRecurringMandateEvent(
+          event,
+          mandateEntity,
+          (payload as { payload?: { payment?: { entity?: { id?: string; amount?: number } } } }).payload?.payment?.entity,
+        );
         if (mandate.handled && mandate.updated === 0) {
           server.log.info(
             { event, razorpaySubscriptionId: mandateEntity?.id },

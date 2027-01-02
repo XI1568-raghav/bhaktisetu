@@ -127,6 +127,7 @@ describe('PAR-15 — buildCreateBookingBody refuses an unverified temple locally
         scheduledDate: futureDateKey(),
         scheduledTimeSlot: '06:00',
         devotees: [{ name: 'Arjun' }],
+        contactWhatsapp: '9876543210',
       }),
     ).toThrow(BookingInputError);
   });
@@ -139,6 +140,7 @@ describe('PAR-15 — buildCreateBookingBody refuses an unverified temple locally
         scheduledDate: futureDateKey(),
         scheduledTimeSlot: '06:00',
         devotees: [{ name: 'Arjun' }],
+        contactWhatsapp: '9876543210',
       });
       throw new Error('expected a BookingInputError');
     } catch (e) {
@@ -154,6 +156,7 @@ describe('PAR-15 — buildCreateBookingBody refuses an unverified temple locally
       scheduledDate: futureDateKey(),
       scheduledTimeSlot: '06:00',
       devotees: [{ name: 'Arjun', gotra: 'Kashyap' }],
+      contactWhatsapp: '9876543210',
     });
     expect(body.templePujaOfferingId).toBe('a');
     expect(body.devoteeNames).toEqual([{ name: 'Arjun', gotra: 'Kashyap', nakshatra: undefined }]);
